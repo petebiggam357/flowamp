@@ -1,0 +1,393 @@
+/* ==========================================================================
+   FlowAmp 10 Built-In Skins — Retro to Modern Distinct Look & Feel
+   1. winamp-classic     (1998 Gunmetal Retro)
+   2. cyber-neon         (2099 Cyberpunk Neon + Scanlines)
+   3. frutiger-aero      (2007 Y2K Aqua Glassmorphism)
+   4. vaporwave-95       (1995 Windows 95 Bevels + Sunset Synth)
+   5. modern-obsidian    (2026 Minimalist Dark Studio)
+   6. apple-hi-fi        (2004 Brushed Aluminum Industrial Deck)
+   7. synthwave-cassette (1984 Walnut & Matte Black Analog VFD Deck)
+   8. terminal-matrix    (CRT Phosphor Green Hacker Terminal)
+   9. nordic-paper       (Dieter Rams Daylight Studio)
+   10. flow-aurora       (Google Labs Lyria AI-Native Aurora Glass)
+   ========================================================================== */
+
+/* 1. WINAMP 2.91 CLASSIC (1998 Retro) */
+html[data-theme="winamp-classic"] {
+  --font-ui: 'Tahoma', 'Verdana', 'Segoe UI', sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+  --bg-app: #151820;
+  --bg-deck: linear-gradient(180deg, #2d323e 0%, #1d212b 100%);
+  --bg-deck-alt: #191d26;
+  --bg-lcd: #050a06;
+  --bg-input: #0a0f0c;
+  --bg-btn: linear-gradient(180deg, #4b5263 0%, #2c313c 100%);
+  --bg-btn-hover: linear-gradient(180deg, #5a6378 0%, #373e4d 100%);
+  --bg-btn-active: #00ff41;
+  --text-primary: #dce4f0;
+  --text-secondary: #8c98ad;
+  --text-lcd: #00ff41;
+  --text-btn-active: #041608;
+  --accent: #00ff41;
+  --accent-2: #f5d300;
+  --border-color: #4b5568;
+  --radius-deck: 2px;
+  --radius-btn: 2px;
+  --titlebar-bg: linear-gradient(180deg, #42495a 0%, #202530 100%);
+  --glow-accent: 0 0 8px rgba(0, 255, 65, 0.45);
+}
+
+html[data-theme="winamp-classic"] .deck {
+  border-top-color: #67728a;
+  border-left-color: #67728a;
+  border-right-color: #0e1118;
+  border-bottom-color: #0e1118;
+}
+
+/* 2. CYBERPUNK 2099 (Neon Retro-Future + Scanlines + Chamfers) */
+html[data-theme="cyber-neon"] {
+  --font-ui: 'Orbitron', 'Rajdhani', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --bg-app: #06030e;
+  --bg-deck: linear-gradient(160deg, #130824 0%, #090416 100%);
+  --bg-deck-alt: #0d061c;
+  --bg-lcd: #04010a;
+  --bg-input: #0a0417;
+  --bg-btn: linear-gradient(180deg, #251042 0%, #150829 100%);
+  --bg-btn-hover: linear-gradient(180deg, #3c1466 0%, #210a3b 100%);
+  --bg-btn-active: #ff00aa;
+  --text-primary: #f4e8ff;
+  --text-secondary: #9f7aea;
+  --text-lcd: #00f5ff;
+  --text-btn-active: #ffffff;
+  --accent: #ff00aa;
+  --accent-2: #00f5ff;
+  --border-color: #6d1d8f;
+  --radius-deck: 0px;
+  --radius-btn: 0px;
+  --titlebar-bg: linear-gradient(90deg, #1b0536 0%, #3a084e 55%, #06273d 100%);
+  --glow-accent: 0 0 14px rgba(255, 0, 170, 0.72);
+  --shadow-deck: 0 0 18px rgba(0, 245, 255, 0.14), inset 0 0 0 1px rgba(0, 245, 255, 0.18);
+}
+
+html[data-theme="cyber-neon"] .deck {
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+
+html[data-theme="cyber-neon"] .deck-header {
+  padding-right: 12px;
+}
+
+html[data-theme="cyber-neon"] .app-shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 245, 255, 0.03) 0px,
+    rgba(0, 245, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 50;
+}
+
+/* 3. AERO GLASS 2007 (Frutiger Aero Y2K Gloss) */
+html[data-theme="frutiger-aero"] {
+  --font-ui: 'Segoe UI', 'Ubuntu', sans-serif;
+  --font-mono: 'Consolas', monospace;
+  --bg-app: radial-gradient(circle at 20% 0%, #1d75a8 0%, #0b2b4a 55%, #07192b 100%);
+  --bg-deck: linear-gradient(180deg, rgba(162, 232, 255, 0.24) 0%, rgba(16, 70, 114, 0.58) 46%, rgba(8, 39, 68, 0.76) 100%);
+  --bg-deck-alt: rgba(11, 52, 86, 0.55);
+  --bg-lcd: linear-gradient(180deg, #062238 0%, #0a314f 100%);
+  --bg-input: rgba(5, 28, 48, 0.75);
+  --bg-btn: linear-gradient(180deg, rgba(220, 248, 255, 0.38) 0%, rgba(56, 178, 230, 0.34) 48%, rgba(15, 92, 148, 0.65) 52%, rgba(28, 138, 194, 0.55) 100%);
+  --bg-btn-hover: linear-gradient(180deg, rgba(240, 253, 255, 0.55) 0%, rgba(82, 214, 255, 0.5) 50%, rgba(26, 132, 198, 0.75) 100%);
+  --bg-btn-active: linear-gradient(180deg, #8dfcff 0%, #17c3b2 100%);
+  --text-primary: #eefbff;
+  --text-secondary: #a8dcf2;
+  --text-lcd: #66ffd6;
+  --text-btn-active: #042430;
+  --accent: #38d9ff;
+  --accent-2: #5cffb0;
+  --border-color: rgba(166, 235, 255, 0.45);
+  --radius-deck: 12px;
+  --radius-btn: 999px;
+  --titlebar-bg: linear-gradient(180deg, rgba(215, 248, 255, 0.42) 0%, rgba(36, 142, 206, 0.55) 50%, rgba(11, 68, 117, 0.85) 100%);
+  --glow-accent: 0 0 14px rgba(56, 217, 255, 0.6);
+  --shadow-deck: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 24px rgba(0, 18, 38, 0.45);
+}
+
+html[data-theme="frutiger-aero"] .deck {
+  backdrop-filter: blur(12px);
+}
+
+/* 4. VAPORWAVE '95 (Windows 95 3D Bevels + Sunset Synth) */
+html[data-theme="vaporwave-95"] {
+  --font-ui: 'MS Sans Serif', 'Tahoma', 'Arial', sans-serif;
+  --font-mono: 'Courier New', monospace;
+  --bg-app: linear-gradient(135deg, #2d0b4e 0%, #006d77 100%);
+  --bg-deck: #c6c6c6;
+  --bg-deck-alt: #dcdcdc;
+  --bg-lcd: #140826;
+  --bg-input: #ffffff;
+  --bg-btn: #c0c0c0;
+  --bg-btn-hover: #d4d4d4;
+  --bg-btn-active: #ff6ec7;
+  --text-primary: #141414;
+  --text-secondary: #3f3f46;
+  --text-lcd: #00f0ff;
+  --text-lcd-muted: #d8b4fe;
+  --text-btn-active: #ffffff;
+  --accent: #ff6ec7;
+  --accent-2: #00f0ff;
+  --border-color: #7a7a7a;
+  --radius-deck: 0px;
+  --radius-btn: 0px;
+  --radius-pill: 0px;
+  --titlebar-bg: linear-gradient(90deg, #000080 0%, #8338ec 55%, #ff6ec7 100%);
+  --deck-header-bg: linear-gradient(90deg, #008080 0%, #7b2ff7 100%);
+  --shadow-deck: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #555555;
+  --shadow-btn: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #555555;
+  --glow-accent: 0 0 8px rgba(255, 110, 199, 0.55);
+}
+
+html[data-theme="vaporwave-95"] .winamp-titlebar .brand-name,
+html[data-theme="vaporwave-95"] .winamp-titlebar .brand-sub,
+html[data-theme="vaporwave-95"] .deck-title,
+html[data-theme="vaporwave-95"] .deck-meta-tag {
+  color: #ffffff;
+}
+
+html[data-theme="vaporwave-95"] .track-row {
+  color: #f4e6ff;
+}
+
+html[data-theme="vaporwave-95"] .search-input {
+  color: #111111;
+}
+
+/* 5. OBSIDIAN STUDIO (2026 Ultra-Modern Minimalist Dark) */
+html[data-theme="modern-obsidian"] {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --bg-app: #090a0d;
+  --bg-deck: #12141a;
+  --bg-deck-alt: #171a22;
+  --bg-lcd: #0b0d11;
+  --bg-input: #0e1015;
+  --bg-btn: #1d212b;
+  --bg-btn-hover: #262b38;
+  --bg-btn-active: #ff5e3a;
+  --text-primary: #f4f6fa;
+  --text-secondary: #8b94a7;
+  --text-lcd: #ff784f;
+  --text-btn-active: #ffffff;
+  --accent: #ff5e3a;
+  --accent-2: #ff9f43;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --radius-deck: 12px;
+  --radius-btn: 8px;
+  --titlebar-bg: #0d0f14;
+  --deck-header-bg: transparent;
+  --shadow-deck: 0 8px 26px rgba(0, 0, 0, 0.45);
+  --shadow-btn: none;
+  --glow-accent: 0 0 14px rgba(255, 94, 58, 0.35);
+}
+
+/* 6. BRUSHED HI-FI DECK (2004 Machined Silver Aluminum Industrial) */
+html[data-theme="apple-hi-fi"] {
+  --font-ui: 'Helvetica Neue', 'Inter', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, monospace;
+  --bg-app: #8e96a0;
+  --bg-deck: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #dde1e6 0%, #bcc3cc 52%, #a5aeb8 100%);
+  --bg-deck-alt: linear-gradient(180deg, #cfd5dc 0%, #b4bcc6 100%);
+  --bg-lcd: linear-gradient(180deg, #1b221c 0%, #242d24 100%);
+  --bg-input: #eef1f5;
+  --bg-btn: linear-gradient(180deg, #f3f5f8 0%, #c6cdd6 100%);
+  --bg-btn-hover: linear-gradient(180deg, #ffffff 0%, #d4dbe3 100%);
+  --bg-btn-active: #2563eb;
+  --text-primary: #1f242b;
+  --text-secondary: #4b5563;
+  --text-lcd: #ffb020;
+  --text-lcd-muted: #c7b483;
+  --text-btn-active: #ffffff;
+  --accent: #2563eb;
+  --accent-2: #ffb020;
+  --border-color: #7d8794;
+  --radius-deck: 7px;
+  --radius-btn: 5px;
+  --titlebar-bg: linear-gradient(180deg, #e5e9ee 0%, #b5bec9 100%);
+  --deck-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(0, 0, 0, 0.06));
+  --shadow-deck: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-btn: inset 0 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.22);
+  --glow-accent: 0 0 8px rgba(255, 176, 32, 0.45);
+}
+
+html[data-theme="apple-hi-fi"] .track-row {
+  color: #fde68a;
+}
+
+html[data-theme="apple-hi-fi"] .track-row .track-sub-line {
+  color: #c7b483;
+}
+
+/* 7. CASSETTE DECK 1984 (Analog Walnut & Matte Black VFD) */
+html[data-theme="synthwave-cassette"] {
+  --font-ui: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --font-mono: 'Courier New', monospace;
+  --bg-app: #14100d;
+  --bg-deck: linear-gradient(180deg, #241f1c 0%, #171311 100%);
+  --bg-deck-alt: #1f1a17;
+  --bg-lcd: #120c07;
+  --bg-input: #140f0c;
+  --bg-btn: linear-gradient(180deg, #3c332d 0%, #241e1a 100%);
+  --bg-btn-hover: linear-gradient(180deg, #52443b 0%, #332923 100%);
+  --bg-btn-active: #ff8c24;
+  --text-primary: #f5e6d3;
+  --text-secondary: #b89f86;
+  --text-lcd: #ff9e2c;
+  --text-btn-active: #1a0d04;
+  --accent: #ff8c24;
+  --accent-2: #ff3d00;
+  --border-color: #6b4423;
+  --radius-deck: 4px;
+  --radius-btn: 3px;
+  --titlebar-bg: linear-gradient(90deg, #4e2d16 0%, #261d18 15%, #261d18 85%, #4e2d16 100%);
+  --glow-accent: 0 0 12px rgba(255, 140, 36, 0.55);
+}
+
+html[data-theme="synthwave-cassette"] .app-shell {
+  border-left: 8px solid #5c3418;
+  border-right: 8px solid #5c3418;
+}
+
+/* 8. PHOSPHOR TERMINAL (CRT Hacker Monochrome Green) */
+html[data-theme="terminal-matrix"] {
+  --font-ui: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  --bg-app: #010602;
+  --bg-deck: #030e06;
+  --bg-deck-alt: #041509;
+  --bg-lcd: #010502;
+  --bg-input: #010803;
+  --bg-btn: #06210e;
+  --bg-btn-hover: #0b3818;
+  --bg-btn-active: #33ff66;
+  --text-primary: #33ff66;
+  --text-secondary: #1ca641;
+  --text-lcd: #5cff85;
+  --text-btn-active: #011405;
+  --accent: #33ff66;
+  --accent-2: #8cffad;
+  --border-color: #167a31;
+  --radius-deck: 0px;
+  --radius-btn: 0px;
+  --radius-pill: 0px;
+  --titlebar-bg: #04180a;
+  --deck-header-bg: #051c0c;
+  --shadow-deck: 0 0 12px rgba(51, 255, 102, 0.12);
+  --shadow-btn: none;
+  --glow-accent: 0 0 10px rgba(51, 255, 102, 0.65);
+}
+
+html[data-theme="terminal-matrix"] .app-shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(51, 255, 102, 0.04) 0px,
+    rgba(51, 255, 102, 0.04) 1px,
+    transparent 1px,
+    transparent 2px
+  );
+  z-index: 50;
+}
+
+/* 9. NORDIC DAYLIGHT (Modern Light / Braun Dieter Rams Precision) */
+html[data-theme="nordic-paper"] {
+  --font-ui: 'Inter', 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --bg-app: #e9e4da;
+  --bg-deck: #f7f4ee;
+  --bg-deck-alt: #efebe2;
+  --bg-lcd: #e4dfd4;
+  --bg-input: #ffffff;
+  --bg-btn: #e7e2d7;
+  --bg-btn-hover: #dcd6c8;
+  --bg-btn-active: #e85d04;
+  --text-primary: #18181b;
+  --text-secondary: #5c5b57;
+  --text-lcd: #18181b;
+  --text-lcd-muted: #5c5b57;
+  --text-btn-active: #ffffff;
+  --accent: #e85d04;
+  --accent-2: #2b9348;
+  --border-color: #cfc9bc;
+  --radius-deck: 10px;
+  --radius-btn: 6px;
+  --titlebar-bg: #f1ede4;
+  --deck-header-bg: rgba(24, 24, 27, 0.03);
+  --shadow-deck: 0 2px 10px rgba(24, 24, 27, 0.07);
+  --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.8);
+  --glow-accent: 0 0 8px rgba(232, 93, 4, 0.25);
+}
+
+html[data-theme="nordic-paper"] .viz-mode-tag {
+  background: rgba(255, 255, 255, 0.82);
+  color: #18181b;
+}
+
+html[data-theme="nordic-paper"] .track-row:hover {
+  background: rgba(24, 24, 27, 0.07);
+}
+
+html[data-theme="nordic-paper"] .track-row.playing {
+  background: rgba(232, 93, 4, 0.14);
+  color: #18181b;
+}
+
+/* 10. GOOGLE FLOW AURORA (AI-Native Cosmic Iridescent Glass) */
+html[data-theme="flow-aurora"] {
+  --font-ui: 'Google Sans', 'Inter', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --bg-app: radial-gradient(circle at 12% 10%, rgba(66, 133, 244, 0.25), transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(161, 66, 244, 0.28), transparent 45%),
+    radial-gradient(circle at 50% 95%, rgba(52, 168, 83, 0.2), transparent 50%),
+    #080c1a;
+  --bg-deck: rgba(18, 25, 48, 0.72);
+  --bg-deck-alt: rgba(24, 34, 66, 0.62);
+  --bg-lcd: rgba(6, 10, 22, 0.88);
+  --bg-input: rgba(10, 15, 32, 0.85);
+  --bg-btn: rgba(66, 133, 244, 0.16);
+  --bg-btn-hover: rgba(161, 66, 244, 0.3);
+  --bg-btn-active: linear-gradient(90deg, #4285f4 0%, #a142f4 100%);
+  --text-primary: #eef4ff;
+  --text-secondary: #9cb2db;
+  --text-lcd: #8ab4f8;
+  --text-btn-active: #ffffff;
+  --accent: #6da3ff;
+  --accent-2: #a142f4;
+  --border-color: rgba(138, 180, 248, 0.26);
+  --radius-deck: 16px;
+  --radius-btn: 10px;
+  --titlebar-bg: linear-gradient(90deg, rgba(66, 133, 244, 0.22) 0%, rgba(161, 66, 244, 0.25) 55%, rgba(52, 168, 83, 0.18) 100%);
+  --deck-header-bg: linear-gradient(90deg, rgba(66, 133, 244, 0.12), rgba(161, 66, 244, 0.12));
+  --shadow-deck: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-btn: none;
+  --glow-accent: 0 0 16px rgba(109, 163, 255, 0.55);
+}
+
+html[data-theme="flow-aurora"] .deck {
+  backdrop-filter: blur(14px);
+}

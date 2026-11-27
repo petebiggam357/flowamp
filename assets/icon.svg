@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1026"/>
+      <stop offset="50%" stop-color="#1a1240"/>
+      <stop offset="100%" stop-color="#072a2f"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe600"/>
+      <stop offset="55%" stop-color="#ff8c24"/>
+      <stop offset="100%" stop-color="#ff3b6b"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#00ff41"/>
+      <stop offset="50%" stop-color="#00f5ff"/>
+      <stop offset="100%" stop-color="#a142f4"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="48" fill="url(#bg)" stroke="#4285f4" stroke-width="6"/>
+  <g fill="url(#bars)" opacity="0.9">
+    <rect x="38" y="156" width="16" height="48" rx="4"/>
+    <rect x="62" y="124" width="16" height="80" rx="4"/>
+    <rect x="178" y="114" width="16" height="90" rx="4"/>
+    <rect x="202" y="148" width="16" height="56" rx="4"/>
+  </g>
+  <polygon points="142,36 86,136 124,136 108,220 174,112 134,112" fill="url(#bolt)" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+</svg>

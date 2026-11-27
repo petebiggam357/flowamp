@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winamp-classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' flowamp-media: file: blob: https: http:; connect-src 'self' flowamp-media: https: http:;" />
+  <title>FlowAmp — Google Flow Music Desktop Player</title>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/themes.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Custom Winamp Draggable Titlebar -->
+    <header class="winamp-titlebar" id="titlebar">
+      <div class="titlebar-brand">
+        <span class="brand-bolt" aria-hidden="true">⚡</span>
+        <span class="brand-name">FLOWAMP</span>
+        <span class="brand-sub">GOOGLE FLOW MUSIC EDITION</span>
+        <span class="titlebar-stripes" aria-hidden="true"></span>
+      </div>
+
+      <div class="titlebar-shade-controls" id="shade-controls" aria-label="Windowshade Transport">
+        <button id="btn-shade-prev" class="win-btn" title="Previous Track (Z)">⏮</button>
+        <button id="btn-shade-play" class="win-btn" title="Play / Pause (Space)">▶</button>
+        <button id="btn-shade-next" class="win-btn" title="Next Track (B)">⏭</button>
+      </div>
+
+      <div class="titlebar-shade-ticker" id="shade-ticker" title="Current Track">
+        <span id="shade-track-text">READY — SELECT A GOOGLE FLOW MUSIC ARTIST OR TRACK</span>
+      </div>
+
+      <div class="titlebar-right">
+        <button id="btn-auth-pill" class="auth-pill" title="Sign in to Google Flow Music">
+          <span class="auth-dot" id="auth-dot"></span>
+          <span id="auth-label">Sign In: Flow Music</span>
+        </button>
+
+        <button id="btn-theme-quick" class="title-chip" title="Open 10-Theme Studio (Ctrl+T or [ / ])">
+          <span class="chip-icon">🎨</span>
+          <span id="active-theme-chip">Classic 98</span>
+        </button>
+
+        <div class="window-controls">
+          <button id="btn-pin" class="win-btn" title="Always on Top (A)">📌</button>
+          <button id="btn-shade" class="win-btn" title="Windowshade Mode (Ctrl+W)">▬</button>
+          <button id="btn-min" class="win-btn" title="Minimize">_</button>
+          <button id="btn-max" class="win-btn" title="Maximize / Restore">□</button>
+          <button id="btn-close" class="win-btn win-btn-close" title="Close FlowAmp">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Body (hidden in Windowshade mode) -->
+    <div class="workspace-body" id="workspace-body">
+      <!-- LEFT COLUMN: Winamp Main Player + 10-Band EQ + Quick Deck -->
+      <aside class="left-rack">
+        <!-- MAIN WINAMP DECK -->
+        <section class="deck main-deck" id="main-deck" aria-label="Main Player Deck">
+          <div class="deck-header">
+            <span class="deck-title">FLOWAMP MAIN DECK</span>
+            <div class="deck-badges">
+              <span class="source-badge" id="playback-source-badge">FLOW SHOWCASE</span>
+              <span class="deck-meta-tag" id="track-codec-badge">320 kbps · 48 kHz · STEREO</span>
+            </div>
+          </div>
+
+          <div class="lcd-console">
+            <!-- Left LCD Column: Clock + Clutterbar + Visualizer -->
+            <div class="lcd-left">
+              <div class="lcd-top-row">
+                <div class="clutterbar" aria-label="Winamp Clutterbar">
+                  <button id="clutter-o" class="clutter-btn" title="Options / Theme Studio">O</button>
+                  <button id="clutter-a" class="clutter-btn" title="Always on Top">A</button>
+                  <button id="clutter-i" class="clutter-btn" title="Track & Artist Info">I</button>
+                  <button id="clutter-d" class="clutter-btn" title="Compact / Wide Deck">D</button>
+                  <button id="clutter-v" class="clutter-btn" title="Cycle Visualizer Mode">V</button>
+                </div>
+
+                <div class="led-clock-wrap">
+                  <span class="play-state-led" id="play-state-led">■</span>
+                  <button id="led-clock" class="led-clock" title="Click to toggle Elapsed / Remaining">00:00</button>
+                </div>
+              </div>
+
+              <div class="viz-frame" id="viz-frame" title="Click to switch Visualizer (Spectrum / Scope / Aurora / VU)">
+                <canvas id="visualizer-canvas"></canvas>
+                <span class="viz-mode-tag" id="viz-mode-tag">SPECTRUM</span>
+              </div>
+            </div>
+
+            <!-- Right LCD Column: Ticker, Artist/Genre, Sliders -->
+            <div class="lcd-right">
+              <div class="marquee-screen" id="marquee-screen">
+                <div class="marquee-track" id="marquee-track">
+                  FLOWAMP v0.0.1-alpha — SIGN IN TO GOOGLE FLOW MUSIC OR PLAY SHOWCASE ARTISTS
+                </div>
+              </div>
+
+              <div class="lcd-meta-row">
+                <div class="led-pill"><span class="led-label">KBPS</span><span id="led-kbps" class="led-val">320</span></div>
+                <div class="led-pill"><span class="led-label">KHZ</span><span id="led-khz" class="led-val">48</span></div>
+                <div class="led-pill"><span class="led-label">BPM</span><span id="led-bpm" class="led-val">112</span></div>
+                <div class="led-pill led-stereo"><span id="led-stereo" class="led-val">STEREO</span></div>
+              </div>
+
+              <div class="mix-sliders">
+                <label class="slider-group" for="volume-slider">
+                  <span class="slider-label">VOL <strong id="vol-readout">78%</strong></span>
+                  <input id="volume-slider" type="range" min="0" max="100" value="78" class="winamp-slider" />
+                </label>
+
+                <label class="slider-group" for="balance-slider">
+                  <span class="slider-label">BAL <strong id="bal-readout">CENTER</strong></span>
+                  <input id="balance-slider" type="range" min="-100" max="100" value="0" class="winamp-slider" />
+                </label>
+              </div>
+
+              <div class="deck-toggles">
+                <button id="toggle-eq" class="mini-toggle active" title="Toggle 10-Band Equalizer">EQ</button>
+                <button id="toggle-pl" class="mini-toggle active" title="Toggle Library & Search">PL</button>
+                <button id="toggle-flow" class="mini-toggle" title="Toggle Live Google Flow Music Browser">FLOW</button>
+                <button id="toggle-themes" class="mini-toggle" title="Open 10 Built-in Themes">10 SKINS</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seek Bar -->
+          <div class="seek-row">
+            <span id="time-elapsed" class="time-mini">0:00</span>
+            <input id="seek-slider" type="range" min="0" max="1000" value="0" class="winamp-slider seek-slider" aria-label="Track Seek" />
+            <span id="time-total" class="time-mini">0:00</span>
+          </div>
+
+          <!-- Iconic Winamp Transport Controls -->
+          <div class="transport-bar">
+            <div class="transport-main">
+              <button id="btn-prev" class="transport-btn" title="Previous Track (Z)">⏮</button>
+              <button id="btn-play" class="transport-btn transport-play" title="Play (X / Space)">▶</button>
+              <button id="btn-pause" class="transport-btn" title="Pause (C)">⏸</button>
+              <button id="btn-stop" class="transport-btn" title="Stop (V)">⏹</button>
+              <button id="btn-next" class="transport-btn" title="Next Track (B)">⏭</button>
+              <button id="btn-eject" class="transport-btn" title="Open Local Audio / .m3u Playlist (L)">⏏</button>
+            </div>
+
+            <div class="transport-modes">
+              <button id="btn-shuffle" class="mode-btn" title="Shuffle Queue (S)">SHUF</button>
+              <button id="btn-repeat" class="mode-btn" title="Cycle Repeat: Off / All / One (R)">REP: OFF</button>
+              <button id="btn-fav-current" class="mode-btn" title="Favorite Current Track">♡</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10-BAND GRAPHIC EQUALIZER DECK -->
+        <section class="deck eq-deck" id="eq-deck" aria-label="10-Band Graphic Equalizer">
+          <div class="deck-header">
+            <span class="deck-title">10-BAND GRAPHIC EQUALIZER</span>
+            <div class="eq-controls-top">
+              <button id="btn-eq-on" class="eq-mini-btn active">ON</button>
+              <select id="eq-preset-select" class="eq-preset-select" aria-label="EQ Presets"></select>
+              <button id="btn-eq-reset" class="eq-mini-btn" title="Reset EQ to Flat">FLAT</button>
+            </div>
+          </div>
+
+          <div class="eq-body">
+            <div class="eq-preamp-col">
+              <span class="eq-db-val" id="eq-preamp-val">0dB</span>
+              <input id="eq-preamp-slider" type="range" min="-12" max="12" step="0.5" value="0" class="eq-vertical" aria-label="Preamp" />
+              <span class="eq-band-lbl">PRE</span>
+            </div>
+
+            <div class="eq-divider" aria-hidden="true"></div>
+
+            <div class="eq-bands" id="eq-bands-container"></div>
+          </div>
+        </section>
+
+        <!-- QUICK THEME CAROUSEL BAR -->
+        <section class="deck theme-strip-deck" aria-label="Quick Theme Switcher">
+          <div class="deck-header">
+            <span class="deck-title">BUILT-IN SKINS (10 THEMES · CTRL+1..0)</span>
+            <div class="theme-strip-nav">
+              <button id="btn-prev-theme" class="eq-mini-btn" title="Previous Theme ([)">◀</button>
+              <button id="btn-next-theme" class="eq-mini-btn" title="Next Theme (])">▶</button>
+              <button id="btn-open-skin-studio" class="eq-mini-btn active">STUDIO</button>
+            </div>
+          </div>
+          <div class="theme-pills-row" id="theme-pills-row"></div>
+        </section>
+      </aside>
+
+      <!-- RIGHT COLUMN: Search + Artists / Playlists / Queue + Live Google Flow Music Portal -->
+      <main class="right-stage">
+        <!-- Unified Search & Navigation Header -->
+        <section class="deck search-deck">
+          <div class="search-top-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">🔎</span>
+              <input
+                id="search-input"
+                type="search"
+                class="search-input"
+                placeholder="Search Google Flow Music artists, playlists, tracks, genres (e.g. Goshfather, Synthwave, Lo-Fi)..."
+                autocomplete="off"
+              />
+              <button id="btn-clear-search" class="clear-search-btn" title="Clear Search">✕</button>
+            </div>
+
+            <button id="btn-search-live-flow" class="primary-action-btn" title="Search directly inside live Google Flow Music">
+              Search Flow Live
+            </button>
+          </div>
+
+          <div class="stage-tabs" role="tablist">
+            <button class="stage-tab active" data-tab="queue" role="tab">Queue &amp; Tracks</button>
+            <button class="stage-tab" data-tab="artists" role="tab">Flow Artists</button>
+            <button class="stage-tab" data-tab="playlists" role="tab">Playlists</button>
+            <button class="stage-tab" data-tab="favorites" role="tab">Favorites</button>
+            <button class="stage-tab tab-flow-portal" data-tab="flow-portal" role="tab">
+              ⚡ Live Google Flow Music
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB PANEL: QUEUE & TRACKS -->
+        <section class="deck stage-panel active" id="panel-queue">
+          <div class="panel-toolbar">
+            <div class="panel-heading">
+              <span id="queue-title-label">ACTIVE PLAYLIST QUEUE</span>
+              <span class="count-pill" id="queue-count-pill">0 tracks</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-add-files" class="tool-btn">+ Add Audio</button>
+              <button id="btn-save-queue-pl" class="tool-btn">Save as Playlist</button>
+              <button id="btn-export-m3u" class="tool-btn">Export .M3U8</button>
+            </div>
+          </div>
+
+          <div class="track-list-wrap" id="queue-dropzone">
+            <ul class="track-list" id="track-list"></ul>
+          </div>
+        </section>
+
+        <!-- TAB PANEL: FLOW ARTISTS -->
+        <section class="deck stage-panel" id="panel-artists">
+          <div class="panel-toolbar">
+            <div class="panel-heading">
+              <span>GOOGLE FLOW MUSIC ARTISTS &amp; PRODUCERS</span>
+              <span class="count-pill" id="artist-count-pill">0 artists</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-discover-flow-artists" class="tool-btn">Explore on flowmusic.google</button>
+            </div>
+          </div>
+          <div class="cards-grid" id="artists-grid"></div>
+        </section>
+
+        <!-- TAB PANEL: PLAYLISTS -->
+        <section class="deck stage-panel" id="panel-playlists">
+          <div class="panel-toolbar">
+            <div class="panel-heading">
+              <span>FLOW PLAYLISTS &amp; COLLECTIONS</span>
+              <span class="count-pill" id="playlist-count-pill">0 playlists</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-new-playlist" class="tool-btn primary">+ New Playlist</button>
+            </div>
+          </div>
+          <div class="cards-grid" id="playlists-grid"></div>
+        </section>
+
+        <!-- TAB PANEL: FAVORITES -->
+        <section class="deck stage-panel" id="panel-favorites">
+          <div class="panel-toolbar">
+            <div class="panel-heading">
+              <span>FAVORITE TRACKS</span>
+              <span class="count-pill" id="fav-count-pill">0 saved</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-play-favorites" class="tool-btn primary">▶ Play All Favorites</button>
+            </div>
+          </div>
+          <div class="track-list-wrap">
+            <ul class="track-list" id="favorites-list"></ul>
+          </div>
+        </section>
+
+        <!-- TAB PANEL: LIVE GOOGLE FLOW MUSIC PORTAL & LOGIN -->
+        <section class="deck stage-panel flow-portal-panel" id="panel-flow-portal">
+          <div class="flow-portal-bar">
+            <div class="flow-nav-group">
+              <button id="flow-nav-back" class="tool-btn" title="Back">←</button>
+              <button id="flow-nav-reload" class="tool-btn" title="Reload">↻</button>
+              <button class="tool-btn flow-quick-route" data-route="home">Home</button>
+              <button class="tool-btn flow-quick-route" data-route="explore">Explore</button>
+              <button class="tool-btn flow-quick-route" data-route="search">Search</button>
+              <button class="tool-btn flow-quick-route" data-route="playlists">Playlists</button>
+            </div>
+
+            <div class="flow-auth-group">
+              <button id="btn-flow-signin" class="primary-action-btn">Sign In with Google</button>
+              <button id="btn-flow-signout" class="tool-btn hidden">Sign Out</button>
+              <button id="btn-flow-external" class="tool-btn" title="Open in Default Browser">↗</button>
+            </div>
+          </div>
+
+          <div class="flow-status-strip" id="flow-status-strip">
+            <span id="flow-status-text">Ready to connect to https://flowmusic.google — Sign in with your Google Account to browse artists &amp; playlists live.</span>
+            <button id="btn-sync-live-catalog" class="eq-mini-btn" title="Pull visible artists & tracks from page">Sync Page</button>
+          </div>
+
+          <div class="webview-host" id="webview-host">
+            <webview
+              id="flow-webview"
+              src="https://flowmusic.google/"
+              partition="persist:flowmusic"
+              allowpopups
+            ></webview>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Status Footer -->
+    <footer class="status-footer" id="status-footer">
+      <span id="status-message">FlowAmp Ready · Drop audio files or click Sign In for live Google Flow Music.</span>
+      <span class="status-shortcuts">Space: Play/Pause · Ctrl+1..0: 10 Themes · [ / ]: Cycle Skins · Ctrl+W: Shade</span>
+    </footer>
+  </div>
+
+  <!-- 10-THEME STUDIO MODAL -->
+  <div id="theme-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="theme-modal-title">
+    <div class="modal-card theme-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="theme-modal-title">FlowAmp 10-Theme Skin Studio</h2>
+          <p class="modal-subtitle">Retro to Modern — every skin transforms surfaces, typography, geometry, and visualizer palettes.</p>
+        </div>
+        <button id="btn-close-theme-modal" class="win-btn">✕</button>
+      </div>
+      <div class="theme-grid" id="theme-studio-grid"></div>
+    </div>
+  </div>
+
+  <!-- ARTIST / TRACK INFO MODAL -->
+  <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+    <div class="modal-card info-modal-card">
+      <div class="modal-header">
+        <h2 id="info-modal-title">Artist &amp; Track Inspector</h2>
+        <button id="btn-close-info-modal" class="win-btn">✕</button>
+      </div>
+      <div id="info-modal-body" class="info-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- CREATE PLAYLIST MODAL -->
+  <div id="playlist-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pl-modal-title">
+    <div class="modal-card small-modal-card">
+      <div class="modal-header">
+        <h2 id="pl-modal-title">Create Flow Playlist</h2>
+        <button id="btn-close-pl-modal" class="win-btn">✕</button>
+      </div>
+      <form id="create-playlist-form" class="modal-form">
+        <label>
+          <span>Playlist Name</span>
+          <input id="new-pl-name" type="text" required maxlength="64" placeholder="e.g. Late Night Lyria Vibes" />
+        </label>
+        <label>
+          <span>Description (optional)</span>
+          <input id="new-pl-desc" type="text" maxlength="140" placeholder="Custom Flow Music mix" />
+        </label>
+        <label class="checkbox-row">
+          <input id="new-pl-include-queue" type="checkbox" checked />
+          <span>Include tracks currently in queue</span>
+        </label>
+        <div class="modal-form-actions">
+          <button type="button" id="btn-cancel-pl" class="tool-btn">Cancel</button>
+          <button type="submit" class="primary-action-btn">Create Playlist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shared Pure Modules -->
+  <script src="../shared/themes.js"></script>
+  <script src="../shared/eq-presets.js"></script>
+  <script src="../shared/url-policy.js"></script>
+  <script src="../shared/m3u.js"></script>
+  <script src="../shared/catalog.js"></script>
+  <script src="../shared/search-engine.js"></script>
+  <script src="../shared/playlist-store.js"></script>
+
+  <!-- Renderer Modules -->
+  <script src="audio-engine.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "flowamp",
+  "productName": "FlowAmp",
+  "version": "0.0.1-alpha",
+  "description": "Winamp-inspired desktop player for Google Flow Music with 10 built-in themes, 10-band graphic EQ, real-time audio visualizer, and unified artist & playlist search.",
+  "main": "src/main.js",
+  "author": "FlowAmp Contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "start:no-sandbox": "electron --no-sandbox .",
+    "test": "node --test test/*.test.js",
+    "generate:icon": "node scripts/generate-icon.js",
+    "build": "node scripts/generate-icon.js && node scripts/build-executable.js",
+    "build:portable": "node scripts/generate-icon.js && node scripts/build-executable.js --portable-only"
+  },
+  "keywords": [
+    "winamp",
+    "google-flow-music",
+    "flow-music",
+    "music-player",
+    "electron",
+    "themes",
+    "equalizer",
+    "visualizer",
+    "desktop-app"
+  ]
+}
