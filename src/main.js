@@ -18,6 +18,7 @@ const {
 } = require('./shared/url-policy');
 const { DEFAULT_THEME_ID, isValidTheme } = require('./shared/themes');
 const { parseM3U } = require('./shared/m3u');
+const { parseFlowMusicPageHtml } = require('./shared/flow-feed');
 const {
   LocalMediaRegistry,
   parseFilenameMetadata,
@@ -387,10 +388,92 @@ function notifyAuthStatus() {
   });
 }
 
-function attachInAppPopupGuards(winContents, chromeUa) {
+function normalizeFlowInputUrl(rawInput) {
+  if (typeof rawInput !== 'string') return null;
+  let candidate = rawInput.trim();
+  if (!candidate) return null;
+  if (!/^https?:\/\//i.test(candidate)) {
+    candidate = `https://${candidate.replace(/^\/+/, '')}`;
+  }
+  return isFlowMusicUrl(candidate) ? candidate : null;
+}
+
+async function fetchFlowPublicPage(rawUrl) {
+  const targetUrl = normalizeFlowInputUrl(rawUrl);
+  if (!targetUrl) {
+    return {
+      ok: false,
+      error: 'Please enter a valid https://www.flowmusic.app (or flowmusic.google) URL.',
+      tracks: [],
+      artists: [],
+      playlists: []
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(targetUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'User-Agent': buildChromeUserAgent(app.userAgentFallback)
+      }
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `Google Flow Music returned HTTP ${res.status}.`,
+        tracks: [],
+        artists: [],
+        playlists: []
+      };
+    }
+    const finalUrl = res.url || targetUrl;
+    if (!isFlowMusicUrl(finalUrl)) {
+      return {
+        ok: false,
+        error: 'URL redirected outside Google Flow Music.',
+        tracks: [],
+        artists: [],
+        playlists: []
+      };
+    }
+    const html = await res.text();
+    const parsed = parseFlowMusicPageHtml(html, finalUrl);
+    return { ok: true, ...parsed };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err && err.name === 'AbortError' ? 'Timed out connecting to Google Flow Music.' : 'Could not reach Google Flow Music (offline or network unavailable).',
+      tracks: [],
+      artists: [],
+      playlists: []
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function openExternalFlowLogin(url) {
+  const target = url && isSafeExternalUrl(url) ? url : FLOW_MUSIC_ROUTES.login;
+  shell.openExternal(target);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('flow:external-auth-opened', { url: target });
+  }
+}
+
+function attachInAppPopupGuards(winContents, chromeUa, options = {}) {
   winContents.setUserAgent(chromeUa);
 
   const guardNavigation = (event, url) => {
+    if (options.redirectOAuthToBrowser && (isGoogleAuthUrl(url) || isFlowAuthIntermediateUrl(url))) {
+      event.preventDefault();
+      openExternalFlowLogin(FLOW_MUSIC_ROUTES.login);
+      return;
+    }
     if (!isAllowedInAppNavigation(url)) {
       event.preventDefault();
       if (isSafeExternalUrl(url)) {
@@ -581,26 +664,14 @@ function createMainWindow() {
   });
 
   mainWindow.webContents.on('did-attach-webview', (_event, webviewContents) => {
-    attachInAppPopupGuards(webviewContents, chromeUa);
+    attachInAppPopupGuards(webviewContents, chromeUa, { redirectOAuthToBrowser: true });
 
     webviewContents.setWindowOpenHandler(({ url }) => {
+      if (isGoogleAuthUrl(url) || isFlowAuthIntermediateUrl(url)) {
+        openExternalFlowLogin(FLOW_MUSIC_ROUTES.login);
+        return { action: 'deny' };
+      }
       if (isAllowedInAppNavigation(url)) {
-        if (isGoogleAuthUrl(url)) {
-          return {
-            action: 'allow',
-            overrideBrowserWindowOptions: {
-              width: 540,
-              height: 700,
-              autoHideMenuBar: true,
-              webPreferences: {
-                partition: FLOW_PARTITION,
-                contextIsolation: true,
-                nodeIntegration: false,
-                sandbox: true
-              }
-            }
-          };
-        }
         webviewContents.loadURL(url);
         return { action: 'deny' };
       }
@@ -611,7 +682,7 @@ function createMainWindow() {
     });
 
     webviewContents.on('did-create-window', (childWindow) => {
-      attachInAppPopupGuards(childWindow.webContents, chromeUa);
+      attachInAppPopupGuards(childWindow.webContents, chromeUa, { redirectOAuthToBrowser: true });
     });
 
     const syncWebviewAuth = async () => {
@@ -731,9 +802,15 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('flow:open-auth', (_event, url) => {
-    openGoogleAuthWindow(url);
+    // Google blocks OAuth inside embedded Electron webviews (RFC 8252 Use Secure Browsers policy);
+    // open Google Flow Music login cleanly in the user's real system browser instead.
+    openExternalFlowLogin(url || FLOW_MUSIC_ROUTES.login);
     return true;
   });
+
+  ipcMain.handle('flow:fetch-explore-feed', () => fetchFlowPublicPage(FLOW_MUSIC_ROUTES.explore));
+
+  ipcMain.handle('flow:import-url', (_event, url) => fetchFlowPublicPage(url));
 
   ipcMain.handle('flow:sign-out', async () => {
     flowDomSignedIn = false;

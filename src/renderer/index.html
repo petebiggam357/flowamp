@@ -30,9 +30,9 @@
       </div>
 
       <div class="titlebar-right">
-        <button id="btn-auth-pill" class="auth-pill" title="Sign in to Google Flow Music">
+        <button id="btn-auth-pill" class="auth-pill" title="Open Google Flow Music Account in System Browser">
           <span class="auth-dot" id="auth-dot"></span>
-          <span id="auth-label">Sign In: Flow Music</span>
+          <span id="auth-label">Flow Live · Connecting</span>
         </button>
 
         <button id="btn-theme-quick" class="title-chip" title="Open 10-Theme Studio (Ctrl+T or [ / ])">
@@ -229,11 +229,23 @@
               <span class="count-pill" id="queue-count-pill">0 tracks</span>
             </div>
             <div class="panel-actions">
+              <button id="btn-refresh-live-feed" class="tool-btn primary" title="Load real featured tracks from www.flowmusic.app/explore">↻ Live Explore</button>
               <button id="btn-add-files" class="tool-btn">+ Add Audio</button>
               <button id="btn-save-queue-pl" class="tool-btn">Save as Playlist</button>
               <button id="btn-export-m3u" class="tool-btn">Export .M3U8</button>
             </div>
           </div>
+
+          <form id="flow-import-form" class="flow-import-bar" autocomplete="off">
+            <input
+              id="flow-import-url"
+              type="url"
+              class="flow-import-input"
+              placeholder="Paste any public Google Flow Music link (https://www.flowmusic.app/song/... or /playlist/...)"
+              aria-label="Paste Google Flow Music URL"
+            />
+            <button id="btn-import-flow-url" type="submit" class="tool-btn primary">Play Flow URL</button>
+          </form>
 
           <div class="track-list-wrap" id="queue-dropzone">
             <ul class="track-list" id="track-list"></ul>
@@ -297,21 +309,21 @@
             </div>
 
             <div class="flow-auth-group">
-              <button id="btn-flow-signin" class="primary-action-btn">Sign In with Google</button>
-              <button id="btn-flow-signout" class="tool-btn hidden">Sign Out</button>
-              <button id="btn-flow-external" class="tool-btn" title="Open in Default Browser">↗</button>
+              <button id="btn-flow-signin" class="primary-action-btn" title="Opens Google Flow Music login in your system browser (Brave/Chrome)">Account Login (Browser)</button>
+              <button id="btn-flow-signout" class="tool-btn hidden">Clear Cache</button>
+              <button id="btn-flow-external" class="tool-btn" title="Open Current Page in Default Browser">↗</button>
             </div>
           </div>
 
           <div class="flow-status-strip" id="flow-status-strip">
-            <span id="flow-status-text">Ready to connect to https://www.flowmusic.app — Sign in with your Google Account to browse artists &amp; playlists live.</span>
+            <span id="flow-status-text">Browsing https://www.flowmusic.app/explore — Live public Flow Music streams play natively with EQ. Use Account Login (Browser) for Google Sign-In.</span>
             <button id="btn-sync-live-catalog" class="eq-mini-btn" title="Pull visible artists & tracks from page">Sync Page</button>
           </div>
 
           <div class="webview-host" id="webview-host">
             <webview
               id="flow-webview"
-              src="https://www.flowmusic.app/"
+              src="https://www.flowmusic.app/explore"
               partition="persist:flowmusic"
               allowpopups
             ></webview>
@@ -386,6 +398,7 @@
   <script src="../shared/url-policy.js"></script>
   <script src="../shared/m3u.js"></script>
   <script src="../shared/catalog.js"></script>
+  <script src="../shared/flow-feed.js"></script>
   <script src="../shared/search-engine.js"></script>
   <script src="../shared/playlist-store.js"></script>
 

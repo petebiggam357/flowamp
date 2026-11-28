@@ -1418,6 +1418,55 @@ html, body {
   color: var(--text-lcd-muted, var(--text-secondary));
 }
 
+.flow-import-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.flow-import-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  outline: none;
+}
+
+.flow-import-input:focus {
+  border-color: var(--accent);
+}
+
+.inspector-cover {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-btn);
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  margin-bottom: 6px;
+}
+
+.inspector-lyrics {
+  margin-top: 8px;
+  padding: 8px 10px;
+  max-height: 180px;
+  overflow-y: auto;
+  background: var(--bg-lcd);
+  color: var(--text-lcd);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  line-height: 1.45;
+  user-select: text;
+}
+
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;

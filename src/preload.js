@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('flowamp', {
     reportDomAuth: (signedIn) => ipcRenderer.invoke('flow:report-dom-auth', Boolean(signedIn)),
     openAuth: (url) => ipcRenderer.invoke('flow:open-auth', url),
     signOut: () => ipcRenderer.invoke('flow:sign-out'),
+    fetchExploreFeed: () => ipcRenderer.invoke('flow:fetch-explore-feed'),
+    importUrl: (url) => ipcRenderer.invoke('flow:import-url', url),
     onAuthChanged: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('flow:auth-changed', listener);
@@ -30,6 +32,11 @@ contextBridge.exposeInMainWorld('flowamp', {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('flow:auth-completed', listener);
       return () => ipcRenderer.removeListener('flow:auth-completed', listener);
+    },
+    onExternalAuthOpened: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('flow:external-auth-opened', listener);
+      return () => ipcRenderer.removeListener('flow:external-auth-opened', listener);
     }
   },
 

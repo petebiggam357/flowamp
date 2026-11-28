@@ -8,7 +8,7 @@
 
 - **Classic Modular Winamp Desktop UX**: Frameless draggable titlebar, **Windowshade collapse mode** (`Ctrl+W` or double-click titlebar), **Always-on-Top pin** (`A`), Clutterbar (`O / A / I / D / V`), scrolling LED marquee, elapsed/remaining LED clock, seek bar, volume & stereo balance sliders, shuffle, and repeat (`Off / All / One`).
 - **10 Distinct Built-In Themes (Retro to Modern)**: Each skin transforms chassis geometry, bevels/glass/scanlines, typography, slider feel, and Canvas 2D visualizer palettes.
-- **Google Flow Music Login & Live Portal**: Sign in securely with your Google Account via a persistent Chromium session (`persist:flowmusic`) with a clean Chrome User-Agent. Completes the full `www.flowmusic.app` (`sb.flowmusic.app` + `accounts.google.com`) OAuth flow inside the app, detects the active Flow Music session automatically, syncs discovered live artists/playlists/tracks into FlowAmp's search bar, and controls playback straight from the Winamp deck.
+- **Live Public Google Flow Music Streaming + Browser Account Login**: Automatically loads real public featured tracks, creators, cover art, style prompts, and lyrics from `https://www.flowmusic.app/explore` and streams their direct CORS-enabled `.m4a` audio natively through FlowAmp's 10-band EQ & 60fps visualizer. Paste any public `flowmusic.app` `/song/` or `/playlist/` link to play it immediately; Google Account sign-in opens safely in your system browser (complying with Google's RFC 8252 Use Secure Browsers policy).
 - **Unified Artist, Track & Playlist Search**: Instantly search across curated Google Flow Music Sessions artists, custom playlists, local audio files, and live discovered Flow Music items—or click **Search Flow Live** to query `www.flowmusic.app` directly.
 - **Real 10-Band Graphic Equalizer**: Web Audio API `BiquadFilterNode` 10-band EQ (`60Hz` – `16kHz`) with Preamp, bypass toggle, and 10 studio presets (*Flat*, *Bass Boost*, *Club*, *Dance / House*, *Lyria Electronic*, *Full Bass & Treble*, *Flow Session Live*, *Pop*, *Rock / Indie*, *Vocal Clarity*).
 - **4-Mode 60fps Audio Visualizer**: Click the display or press `V` on the Clutterbar to switch between **Spectrum Analyzer (with falling peaks)**, **Oscilloscope Waveform**, **Aurora Radial Pulse**, and **Dual Stereo VU Meters**.
@@ -84,6 +84,7 @@ src/
 │   ├── themes.js             # 10 theme definitions, shortcuts, and visualizer palettes
 │   ├── eq-presets.js         # 10-band EQ frequencies, gain clamping, and 10 presets
 │   ├── catalog.js            # Curated Google Flow Music Sessions artists, playlists & synth recipes
+│   ├── flow-feed.js          # Parser for public www.flowmusic.app Explore/Song/Playlist streams, lyrics & creators
 │   ├── search-engine.js      # Weighted search across artists, tracks, playlists, and live Flow items
 │   ├── playlist-store.js     # Queue, shuffle, repeat, favorites, custom playlist CRUD & persistence
 │   ├── m3u.js                # Standard M3U / M3U8 parser (BOM-safe) and exporter
@@ -106,7 +107,7 @@ src/
 # Run the desktop app in development mode
 npm start
 
-# Run automated unit and integrity tests (50 tests)
+# Run automated unit and integrity tests (54 tests)
 npm test
 
 # Rebuild icon and all standalone desktop executables into dist/
@@ -118,6 +119,6 @@ npm run build
 ## Security Notes
 
 - The main renderer runs with `contextIsolation: true` and `nodeIntegration: false`; only explicit IPC channels in `src/preload.js` are exposed.
-- Google Flow Music sign-in uses an isolated persistent partition (`persist:flowmusic`) with strict `will-navigate`, `will-redirect`, and `setWindowOpenHandler` guards across the main window, auth window, OAuth popups, and embedded `<webview>` (`src/shared/url-policy.js`), permitting only HTTPS Google Auth (`accounts.google.com`, `sb.flowmusic.app`, etc.) and Google Flow Music (`www.flowmusic.app`, `flowmusic.google`, `labs.google`) inside the app while opening external links safely in the OS browser.
+- Google blocks OAuth sign-in inside embedded Electron webviews under its **Use Secure Browsers** (RFC 8252) policy. FlowAmp respects this policy by routing Google Account login cleanly to your real system browser while streaming public Google Flow Music Explore/Song/Playlist tracks natively with full Web Audio EQ and strict `will-navigate` / `will-redirect` / `setWindowOpenHandler` guards (`src/shared/url-policy.js`).
 - Local audio files imported via file dialog, `.m3u8`, or drag-and-drop are served through an allowlisted `flowamp-media://local/<token>` protocol with HTTP `206 Partial Content` byte-range streaming and CORS headers so the 10-band Web Audio EQ and 60fps FFT visualizer work cleanly without relaxing Chromium's `webSecurity`.
 - All UI rendering uses safe DOM text nodes (`textContent`) rather than raw `innerHTML` for scraped or user-supplied strings.

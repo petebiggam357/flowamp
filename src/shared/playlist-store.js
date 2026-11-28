@@ -73,6 +73,13 @@
         sourceUrl: track.sourceUrl || null,
         localPath: track.localPath || null,
         flowUrl: track.flowUrl || null,
+        coverUrl: track.coverUrl || null,
+        lyrics: track.lyrics || '',
+        soundPrompt: track.soundPrompt || '',
+        playCount: Number.isFinite(Number(track.playCount)) ? Number(track.playCount) : 0,
+        favoriteCount: Number.isFinite(Number(track.favoriteCount)) ? Number(track.favoriteCount) : 0,
+        artistHandle: track.artistHandle || null,
+        artistFlowUrl: track.artistFlowUrl || null,
         synth: track.synth || null
       };
       this.tracks.set(normalized.id, normalized);
@@ -287,6 +294,27 @@
         pl.trackIds.push(trackId);
       }
       return true;
+    }
+
+    upsertPlaylist(playlist) {
+      if (!playlist || !playlist.id || !playlist.name) return null;
+      const normalized = {
+        id: String(playlist.id),
+        name: String(playlist.name),
+        curator: playlist.curator || 'Google Flow Music',
+        description: String(playlist.description || ''),
+        custom: Boolean(playlist.custom),
+        tags: Array.isArray(playlist.tags) ? playlist.tags.slice() : [],
+        flowUrl: playlist.flowUrl || null,
+        trackIds: Array.isArray(playlist.trackIds) ? playlist.trackIds.filter((tid) => this.tracks.has(tid)) : []
+      };
+      const idx = this.playlists.findIndex((p) => p.id === normalized.id);
+      if (idx !== -1) {
+        this.playlists[idx] = normalized;
+      } else {
+        this.playlists.unshift(normalized);
+      }
+      return normalized;
     }
 
     loadPlaylistIntoQueue(playlistId) {

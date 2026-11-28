@@ -29,8 +29,11 @@
         reportDomAuth: async () => ({ authenticated: false }),
         openAuth: async () => false,
         signOut: async () => ({ authenticated: false }),
+        fetchExploreFeed: async () => ({ ok: false, tracks: [], artists: [], playlists: [] }),
+        importUrl: async () => ({ ok: false, tracks: [], artists: [], playlists: [] }),
         onAuthChanged: () => () => {},
-        onAuthCompleted: () => () => {}
+        onAuthCompleted: () => () => {},
+        onExternalAuthOpened: () => () => {}
       },
       files: {
         openAudioFiles: async () => [],
@@ -77,6 +80,7 @@
     eqVisible: true,
     plVisible: true,
     authenticated: false,
+    liveFeedCount: 0,
     playbackTarget: 'local', // 'local' | 'live-flow'
     liveFlow: {
       url: FLOW_MUSIC_ROUTES.home,
@@ -195,6 +199,10 @@
     queueCountPill: document.getElementById('queue-count-pill'),
     queueDropzone: document.getElementById('queue-dropzone'),
     trackList: document.getElementById('track-list'),
+    btnRefreshLiveFeed: document.getElementById('btn-refresh-live-feed'),
+    flowImportForm: document.getElementById('flow-import-form'),
+    flowImportUrl: document.getElementById('flow-import-url'),
+    btnImportFlowUrl: document.getElementById('btn-import-flow-url'),
     btnAddFiles: document.getElementById('btn-add-files'),
     btnSaveQueuePl: document.getElementById('btn-save-queue-pl'),
     btnExportM3u: document.getElementById('btn-export-m3u'),
@@ -948,10 +956,101 @@
      ======================================================================== */
   function updateAuthUi(authenticated) {
     state.authenticated = Boolean(authenticated);
-    dom.btnAuthPill.classList.toggle('authenticated', state.authenticated);
-    dom.authLabel.textContent = state.authenticated ? 'Flow Music · Signed In' : 'Sign In: Flow Music';
-    dom.btnFlowSignIn.textContent = state.authenticated ? 'Switch Google Account' : 'Sign In with Google';
+    const liveConnected = state.authenticated || state.liveFeedCount > 0;
+    dom.btnAuthPill.classList.toggle('authenticated', liveConnected);
+    if (state.authenticated) {
+      dom.authLabel.textContent = 'Flow Music · Signed In';
+    } else if (state.liveFeedCount > 0) {
+      dom.authLabel.textContent = `Flow Live · ${state.liveFeedCount} Tracks`;
+    } else {
+      dom.authLabel.textContent = 'Account Login (Browser)';
+    }
+    dom.btnFlowSignIn.textContent = 'Account Login (Browser)';
     dom.btnFlowSignOut.classList.toggle('hidden', !state.authenticated);
+  }
+
+  function mergeLiveFeedPayload(payload, options = {}) {
+    if (!payload || !payload.ok) return 0;
+    const tracks = Array.isArray(payload.tracks) ? payload.tracks : [];
+    const artists = Array.isArray(payload.artists) ? payload.artists : [];
+    const playlists = Array.isArray(payload.playlists) ? payload.playlists : [];
+
+    for (const track of tracks) {
+      state.store.registerTrack(track);
+    }
+    for (const pl of playlists) {
+      state.store.upsertPlaylist(pl);
+    }
+
+    const mergeUnique = (existing, incoming) => {
+      const map = new Map();
+      for (const item of incoming) {
+        if (item && item.id) map.set(item.id, item);
+      }
+      for (const item of existing) {
+        if (item && item.id && !map.has(item.id)) map.set(item.id, item);
+      }
+      return Array.from(map.values());
+    };
+
+    state.liveCatalog.tracks = mergeUnique(state.liveCatalog.tracks, tracks);
+    state.liveCatalog.artists = mergeUnique(state.liveCatalog.artists, artists);
+    state.liveCatalog.playlists = mergeUnique(state.liveCatalog.playlists, playlists);
+    state.liveFeedCount = state.liveCatalog.tracks.length;
+    updateAuthUi(state.authenticated);
+
+    if (tracks.length > 0 && options.replaceQueue) {
+      clearSearchFilter();
+      state.store.setQueue(
+        tracks.map((t) => t.id),
+        0
+      );
+      if (options.autoPlay) {
+        switchTab('queue');
+        playTrack(tracks[0]);
+      } else {
+        renderAllViews();
+      }
+    } else if (tracks.length > 0 && options.enqueueAndPlay) {
+      clearSearchFilter();
+      let first = null;
+      for (const t of tracks) {
+        const added = state.store.enqueueTrack(t, false);
+        if (!first) first = added;
+      }
+      persistAppState();
+      switchTab('queue');
+      if (first) {
+        state.store.enqueueTrack(first, true);
+        playTrack(first);
+      }
+    } else {
+      renderAllViews();
+    }
+
+    return tracks.length;
+  }
+
+  async function loadLiveExploreFeed(options = {}) {
+    if (!bridge.flow || typeof bridge.flow.fetchExploreFeed !== 'function') return 0;
+    if (!options.silent) {
+      setStatus('Loading live featured tracks from Google Flow Music (www.flowmusic.app/explore)...');
+    }
+    const res = await bridge.flow.fetchExploreFeed();
+    if (!res || !res.ok || !Array.isArray(res.tracks) || res.tracks.length === 0) {
+      if (!options.silent) {
+        setStatus((res && res.error) || 'Could not load live Google Flow Music feed — offline Showcase tracks remain ready.');
+      }
+      updateAuthUi(state.authenticated);
+      return 0;
+    }
+
+    const count = mergeLiveFeedPayload(res, {
+      replaceQueue: Boolean(options.replaceQueue),
+      autoPlay: Boolean(options.autoPlay)
+    });
+    setStatus(`Loaded ${count} real Google Flow Music tracks from www.flowmusic.app/explore (10-band EQ + visualizer ready!).`);
+    return count;
   }
 
   function sendFlowCommand(payload) {
@@ -1063,6 +1162,13 @@
       const target = res && res.url && isAllowedInAppNavigation(res.url) ? res.url : FLOW_MUSIC_ROUTES.home;
       openFlowUrlInPortal(target, { forceReload: true });
     });
+    if (typeof bridge.flow.onExternalAuthOpened === 'function') {
+      bridge.flow.onExternalAuthOpened(() => {
+        setStatus(
+          'Opened Google Flow Music login in your system browser (Google blocks embedded webview OAuth). Paste any public Flow song/playlist URL into FlowAmp to stream with EQ!'
+        );
+      });
+    }
   }
 
   /* ========================================================================
@@ -1085,15 +1191,37 @@
     dom.infoModalTitle.textContent = `${t.artist} — ${t.title}`;
     dom.infoModalBody.innerHTML = '';
 
+    if (t.coverUrl && isSafeExternalUrl(t.coverUrl)) {
+      const img = el('img', { className: 'inspector-cover', src: t.coverUrl, alt: t.title });
+      dom.infoModalBody.appendChild(img);
+    }
+
+    const sourceLabel =
+      t.sourceType === 'file'
+        ? 'Local File'
+        : t.sourceType === 'stream' && t.id.startsWith('flow-live-')
+        ? 'Live Google Flow Music Stream (EQ Active)'
+        : t.sourceType === 'stream'
+        ? 'Audio Stream'
+        : t.sourceType === 'live-flow'
+        ? 'Live Google Flow Music'
+        : 'Flow Showcase Synth';
+
     const rows = [
       ['Artist', t.artist],
       ['Album / Session', t.album || 'Google Flow Music'],
       ['Genre', t.genre || 'Electronic'],
       ['Duration', formatTime(t.duration)],
       ['Audio Spec', `${t.bitrate || 320} kbps · ${t.sampleRate || 48} kHz · ${t.bpm || 110} BPM`],
-      ['Source', t.sourceType === 'file' ? 'Local File' : t.sourceType === 'live-flow' ? 'Live Google Flow Music' : 'Flow Showcase Synth'],
+      ['Source', sourceLabel],
       ['Tags', (t.tags || []).join(', ') || 'flow-music']
     ];
+    if (t.playCount || t.favoriteCount) {
+      rows.push(['Community', `${Number(t.playCount || 0).toLocaleString()} plays · ${Number(t.favoriteCount || 0).toLocaleString()} likes`]);
+    }
+    if (t.soundPrompt) {
+      rows.push(['Style Prompt', t.soundPrompt]);
+    }
 
     rows.forEach(([label, val]) => {
       const row = el('div', { className: 'card-sub' });
@@ -1103,8 +1231,12 @@
       dom.infoModalBody.appendChild(row);
     });
 
+    if (t.lyrics) {
+      dom.infoModalBody.appendChild(el('pre', { className: 'inspector-lyrics' }, t.lyrics));
+    }
+
     const btnRow = el('div', { className: 'card-actions' });
-    const searchBtn = el('button', { className: 'primary-action-btn' }, 'Open Artist on Google Flow Music');
+    const searchBtn = el('button', { className: 'primary-action-btn' }, 'Open on Google Flow Music');
     searchBtn.addEventListener('click', () => {
       dom.infoModal.classList.add('hidden');
       openFlowUrlInPortal(t.flowUrl || buildFlowSearchUrl(t.artist));
@@ -1406,13 +1538,41 @@
       playTrack(favs[0]);
     });
 
+    // Live Public Google Flow Music Feed & URL Importer
+    dom.btnRefreshLiveFeed.addEventListener('click', () => {
+      loadLiveExploreFeed({ replaceQueue: true, autoPlay: false });
+    });
+
+    dom.flowImportForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = dom.flowImportUrl.value.trim();
+      if (!raw) return;
+      dom.btnImportFlowUrl.disabled = true;
+      setStatus(`Importing public Google Flow Music link: ${raw}...`);
+      try {
+        const res = await bridge.flow.importUrl(raw);
+        if (!res || !res.ok || !Array.isArray(res.tracks) || res.tracks.length === 0) {
+          setStatus(
+            (res && res.error) ||
+              'No public playable tracks found at that link (make sure it is a public flowmusic.app /song/ or /playlist/ URL).'
+          );
+          return;
+        }
+        const count = mergeLiveFeedPayload(res, { enqueueAndPlay: true });
+        dom.flowImportUrl.value = '';
+        setStatus(`Imported & playing ${count} live Google Flow Music track${count === 1 ? '' : 's'}!`);
+      } finally {
+        dom.btnImportFlowUrl.disabled = false;
+      }
+    });
+
     // Auth & Flow Portal Controls
     const openAuthFlow = () => {
       bridge.flow.openAuth();
-      setStatus('Opened Google Flow Music Sign-In window...');
+      setStatus('Opened Google Flow Music login in your system browser (Brave/Chrome).');
     };
     dom.btnAuthPill.addEventListener('click', async () => {
-      if (state.authenticated) {
+      if (state.liveFeedCount > 0 || state.authenticated) {
         if (state.shaded || dom.shell.classList.contains('shaded')) {
           await setShadeMode(false);
         }
@@ -1786,6 +1946,16 @@
     initFlowWebviewBridge();
     applyTheme(activeTheme.id, false);
     renderAllViews();
+
+    // Auto-load real public Google Flow Music Explore streams in background (non-blocking)
+    const hasSavedCustomTracks =
+      Array.isArray(savedLib.queue) &&
+      savedLib.queue.some((id) => !String(id).startsWith('flow-trk-'));
+    loadLiveExploreFeed({
+      replaceQueue: !hasSavedCustomTracks,
+      autoPlay: false,
+      silent: true
+    });
   }
 
   window.addEventListener('DOMContentLoaded', init);
