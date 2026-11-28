@@ -91,12 +91,50 @@ const { isFlowMusicUrl } = require('./shared/url-policy');
     };
   }
 
+  function hasSupabaseSessionStorage() {
+    try {
+      const ls = window.localStorage;
+      if (ls && typeof ls.length === 'number') {
+        for (let i = 0; i < ls.length; i++) {
+          const key = ls.key(i) || '';
+          if (/^sb-.*-auth-token$/i.test(key) || key === 'supabase.auth.token') {
+            const raw = ls.getItem(key);
+            if (!raw) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              const sess = parsed && (parsed.access_token ? parsed : parsed.currentSession);
+              if (sess && (sess.access_token || sess.refresh_token || (sess.user && sess.user.id))) {
+                return true;
+              }
+            } catch {
+              // ignore malformed storage entry
+            }
+          }
+        }
+      }
+    } catch {
+      // localStorage may be unavailable on sandboxed/opaque pages
+    }
+    try {
+      if (typeof document.cookie === 'string' && /(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=[^;]{8,}/i.test(document.cookie)) {
+        return true;
+      }
+    } catch {
+      // ignore cookie access failure
+    }
+    return false;
+  }
+
   function detectSignedInDom() {
+    if (hasSupabaseSessionStorage()) return true;
+    const href = String((window.location && window.location.href) || '');
+    if (/\/(direct-login|login|auth)(\/|\?|#|$)/i.test(href)) return false;
+
     const signInBtn = queryAllDeep('a, button').find((el) =>
-      /^\s*(sign in|log in)\s*$/i.test(el.textContent || '')
+      /^\s*(sign in|log in|login)\s*$/i.test(el.textContent || '')
     );
     const avatar = queryFirstDeep(
-      'img[alt*="Google Account"], img[src*="googleusercontent.com"], button[aria-label*="Account"], a[href*="profile"]'
+      'img[alt*="Google Account"], img[src*="googleusercontent.com"], button[aria-label*="Account"], a[href*="/profile"], a[href*="/library"]'
     );
     return Boolean(avatar && !signInBtn);
   }
@@ -154,7 +192,7 @@ const { isFlowMusicUrl } = require('./shared/url-policy');
       if (seen.has(href)) continue;
 
       const stableKey = hashString(href);
-      if (/\/(artist|creator|profile|u)\//i.test(href)) {
+      if (/\/(artist|creator|creators|profile|u)\//i.test(href)) {
         seen.add(href);
         liveArtists.push({
           id: `live-artist-${stableKey}`,
@@ -167,7 +205,7 @@ const { isFlowMusicUrl } = require('./shared/url-policy');
           flowUrl: href,
           accent: '#4285f4'
         });
-      } else if (/\/(playlist|album|collection)\//i.test(href)) {
+      } else if (/\/(playlist|album|collection|project|space)\//i.test(href)) {
         seen.add(href);
         livePlaylists.push({
           id: `live-pl-${stableKey}`,
@@ -178,7 +216,7 @@ const { isFlowMusicUrl } = require('./shared/url-policy');
           flowUrl: href,
           trackIds: []
         });
-      } else if (/\/(song|track|riff|music|listen)\//i.test(href)) {
+      } else if (/\/(song|track|riff|music|listen|video)\//i.test(href)) {
         seen.add(href);
         liveTracks.push({
           id: `live-trk-${stableKey}`,

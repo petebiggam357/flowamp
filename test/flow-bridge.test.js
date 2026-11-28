@@ -63,10 +63,24 @@ function createFlowBridgeHarness(initialLinks = [], options = {}) {
     throw new Error(`Unexpected require: ${mod}`);
   };
 
+  const localStorageMap = new Map(Object.entries(options.localStorage || {}));
+  const localStorage = {
+    get length() {
+      return localStorageMap.size;
+    },
+    key(i) {
+      return Array.from(localStorageMap.keys())[i] || null;
+    },
+    getItem(k) {
+      return localStorageMap.has(k) ? localStorageMap.get(k) : null;
+    }
+  };
+
   const sandbox = {
     require: fakeRequire,
     window: {
-      location: { href: 'https://flowmusic.google/search' },
+      location: { href: options.href || 'https://www.flowmusic.app/search' },
+      localStorage,
       addEventListener() {},
       HTMLInputElement: { prototype: {} }
     },
@@ -148,4 +162,33 @@ test('flow-bridge scrapes shadow DOM links, ignores untrusted domains, and emits
   const latest = harness.sentMessages.filter((m) => m.channel === 'flow-bridge:catalog').at(-1);
   assert.equal(latest.payload.manualSync, true);
   assert.equal(latest.payload.liveArtists.length, 0);
+});
+
+test('flow-bridge detects Supabase localStorage auth session and scrapes www.flowmusic.app routes', () => {
+  const harness = createFlowBridgeHarness(
+    [
+      { href: 'https://www.flowmusic.app/profile/khris', text: 'Khris Riddick-Tynes' },
+      { href: 'https://www.flowmusic.app/song/abc-123', text: 'Midnight Lyria' },
+      { href: 'https://www.flowmusic.app/space/synth-lab', text: 'Synth Lab Space' }
+    ],
+    {
+      href: 'https://www.flowmusic.app/explore',
+      localStorage: {
+        'sb-flowmusic-auth-token': JSON.stringify({
+          access_token: 'eyJhbGciOiJIUzI1NiJ9.test.token',
+          user: { id: 'user-123' }
+        })
+      }
+    }
+  );
+
+  const initialState = harness.sentMessages.find((m) => m.channel === 'flow-bridge:state');
+  assert.ok(initialState);
+  assert.equal(initialState.payload.domSignedIn, true);
+
+  const initialCatalog = harness.sentMessages.find((m) => m.channel === 'flow-bridge:catalog');
+  assert.ok(initialCatalog);
+  assert.equal(initialCatalog.payload.liveArtists.length, 1);
+  assert.equal(initialCatalog.payload.liveTracks.length, 1);
+  assert.equal(initialCatalog.payload.livePlaylists.length, 1);
 });

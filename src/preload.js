@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('flowamp', {
 
   flow: {
     getAuthStatus: () => ipcRenderer.invoke('flow:get-auth-status'),
+    reportDomAuth: (signedIn) => ipcRenderer.invoke('flow:report-dom-auth', Boolean(signedIn)),
     openAuth: (url) => ipcRenderer.invoke('flow:open-auth', url),
     signOut: () => ipcRenderer.invoke('flow:sign-out'),
     onAuthChanged: (callback) => {

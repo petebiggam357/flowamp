@@ -26,6 +26,7 @@
       },
       flow: {
         getAuthStatus: async () => ({ authenticated: false }),
+        reportDomAuth: async () => ({ authenticated: false }),
         openAuth: async () => false,
         signOut: async () => ({ authenticated: false }),
         onAuthChanged: () => () => {},
@@ -963,7 +964,7 @@
     }
   }
 
-  function openFlowUrlInPortal(url) {
+  function openFlowUrlInPortal(url, options = {}) {
     if (!isAllowedInAppNavigation(url)) {
       if (isSafeExternalUrl(url)) {
         bridge.shell.openExternal(url);
@@ -977,7 +978,16 @@
     switchTab('flow-portal');
     try {
       if (dom.flowWebview && typeof dom.flowWebview.loadURL === 'function') {
-        dom.flowWebview.loadURL(url);
+        const currentUrl = typeof dom.flowWebview.getURL === 'function' ? dom.flowWebview.getURL() : '';
+        if (options.forceReload && currentUrl && currentUrl.replace(/\/$/, '') === url.replace(/\/$/, '')) {
+          if (typeof dom.flowWebview.reloadIgnoringCache === 'function') {
+            dom.flowWebview.reloadIgnoringCache();
+          } else {
+            dom.flowWebview.reload();
+          }
+        } else {
+          dom.flowWebview.loadURL(url);
+        }
       } else if (dom.flowWebview) {
         dom.flowWebview.src = url;
       }
@@ -1014,8 +1024,11 @@
       if (event.channel === 'flow-bridge:state' && event.args && event.args[0]) {
         const payload = event.args[0];
         state.liveFlow = { ...state.liveFlow, ...payload };
-        if (payload.domSignedIn && !state.authenticated) {
-          updateAuthUi(true);
+        if (typeof payload.domSignedIn === 'boolean' && payload.domSignedIn !== state.authenticated) {
+          updateAuthUi(payload.domSignedIn);
+          if (bridge.flow && typeof bridge.flow.reportDomAuth === 'function') {
+            bridge.flow.reportDomAuth(payload.domSignedIn);
+          }
         }
         if (payload.playing) {
           if (state.audio && state.audio.playing) {
@@ -1037,7 +1050,7 @@
           setStatus(`Synced ${total} live items from Google Flow Music into FlowAmp Search!`);
           renderAllViews();
         } else if (data.manualSync) {
-          setStatus('No artist/playlist links detected on this page yet — browse Explore or Search on flowmusic.google.');
+          setStatus('No artist/playlist links detected on this page yet — browse Explore or Search on flowmusic.app.');
         }
       }
     });
@@ -1047,7 +1060,8 @@
     bridge.flow.onAuthCompleted((res) => {
       updateAuthUi(res && res.authenticated);
       setStatus('Signed in to Google Flow Music! Reloading live portal...');
-      openFlowUrlInPortal(FLOW_MUSIC_ROUTES.home);
+      const target = res && res.url && isAllowedInAppNavigation(res.url) ? res.url : FLOW_MUSIC_ROUTES.home;
+      openFlowUrlInPortal(target, { forceReload: true });
     });
   }
 

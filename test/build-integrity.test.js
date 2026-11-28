@@ -132,8 +132,12 @@ test('packaged single-file .run executable and .deb installer have valid headers
 
 test('main.js enforces will-navigate across mainWindow, authWindow, and webview and registers flowamp-media protocol', () => {
   const mainSrc = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-  const willNavMatches = mainSrc.match(/\.on\(['"]will-navigate['"]/g) || [];
-  assert.ok(willNavMatches.length >= 3, `Expected >= 3 will-navigate guards in main.js, found ${willNavMatches.length}`);
+  assert.ok(mainSrc.includes("mainWindow.webContents.on('will-navigate'"), 'Expected mainWindow will-navigate guard');
+  assert.ok(mainSrc.includes("winContents.on('will-navigate'"), 'Expected shared popup/auth/webview will-navigate guard');
+  assert.ok(mainSrc.includes("winContents.on('will-redirect'"), 'Expected shared popup/auth/webview will-redirect guard');
+  assert.ok(mainSrc.includes('attachInAppPopupGuards(authWindow.webContents'), 'Expected authWindow guard');
+  assert.ok(mainSrc.includes('attachInAppPopupGuards(webviewContents'), 'Expected webview guard');
+  assert.ok(mainSrc.includes('attachInAppPopupGuards(childWindow.webContents'), 'Expected child popup guard');
   assert.ok(mainSrc.includes("protocol.handle('flowamp-media'"), 'Expected flowamp-media protocol handler in main.js');
   assert.equal(mainSrc.includes("url.includes('accounts.google.com')"), false, 'Must not use unsafe substring URL check');
   assert.ok(mainSrc.includes('isGoogleAuthUrl(url)'), 'Expected isGoogleAuthUrl(url) check');

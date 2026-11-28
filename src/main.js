@@ -13,6 +13,7 @@ const {
   isSafeExternalUrl,
   isFlowMusicUrl,
   isGoogleAuthUrl,
+  isFlowAuthIntermediateUrl,
   buildChromeUserAgent
 } = require('./shared/url-policy');
 const { DEFAULT_THEME_ID, isValidTheme } = require('./shared/themes');
@@ -49,6 +50,7 @@ let authWindow = null;
 let savedBoundsBeforeShade = null;
 let isShaded = false;
 let resizeSaveTimer = null;
+let flowDomSignedIn = false;
 
 function clampWindowSize(width, height) {
   const w = Number.isFinite(Number(width)) ? Math.max(460, Math.min(3840, Math.round(Number(width)))) : DEFAULT_WIDTH;
@@ -274,19 +276,73 @@ function configureFlowSession() {
   return { flowSession, chromeUa };
 }
 
+function isFlowSessionCookie(cookie) {
+  if (!cookie || !cookie.name || !cookie.value || cookie.value.length < 8) return false;
+  const name = String(cookie.name);
+  if (/^sb-.*-auth-token(\.\d+)?$/i.test(name)) return true;
+  if (/^sb-(access|refresh)-token$/i.test(name)) return true;
+  if (/^(flowmusic|producer).*session/i.test(name)) return true;
+  if (name === '__session' && /flowmusic\.(app|google)$/i.test(String(cookie.domain || ''))) return true;
+  return false;
+}
+
+async function inspectWebContentsFlowSession(wc) {
+  if (!wc || wc.isDestroyed()) return false;
+  try {
+    const currentUrl = wc.getURL();
+    if (!isFlowMusicUrl(currentUrl)) return false;
+    const found = await wc.executeJavaScript(`(() => {
+      try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i) || '';
+          if (/^sb-.*-auth-token$/i.test(k) || k === 'supabase.auth.token') {
+            const raw = window.localStorage.getItem(k);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            const sessionObj = parsed && (parsed.access_token ? parsed : parsed.currentSession);
+            if (sessionObj && (sessionObj.access_token || sessionObj.refresh_token || (sessionObj.user && sessionObj.user.id))) {
+              return true;
+            }
+          }
+        }
+      } catch {}
+      try {
+        if (/(?:^|;\\s*)sb-[^=;]*-auth-token(?:\\.\\d+)?=[^;]{8,}/i.test(document.cookie || '')) {
+          return true;
+        }
+      } catch {}
+      return false;
+    })()`, true);
+    return Boolean(found);
+  } catch {
+    return false;
+  }
+}
+
 async function checkGoogleAuthStatus() {
   const flowSession = session.fromPartition(FLOW_PARTITION);
   try {
-    const [googleCookies, accountsCookies, flowCookies] = await Promise.all([
-      flowSession.cookies.get({ domain: '.google.com' }),
-      flowSession.cookies.get({ url: 'https://accounts.google.com' }),
-      flowSession.cookies.get({ url: FLOW_MUSIC_ORIGIN })
-    ]);
+    const [flowAppCookies, flowAppRootCookies, sbCookies, flowGoogleCookies, googleCookies, accountsCookies] =
+      await Promise.all([
+        flowSession.cookies.get({ url: FLOW_MUSIC_ORIGIN }),
+        flowSession.cookies.get({ domain: '.flowmusic.app' }),
+        flowSession.cookies.get({ url: 'https://sb.flowmusic.app' }),
+        flowSession.cookies.get({ url: 'https://flowmusic.google' }),
+        flowSession.cookies.get({ domain: '.google.com' }),
+        flowSession.cookies.get({ url: 'https://accounts.google.com' })
+      ]);
     const nowSec = Date.now() / 1000;
-    const all = [...googleCookies, ...accountsCookies, ...flowCookies].filter(
+    const allFlow = [...flowAppCookies, ...flowAppRootCookies, ...sbCookies, ...flowGoogleCookies].filter(
       (c) => !c.expirationDate || c.expirationDate > nowSec
     );
-    const authCookieNames = new Set([
+    const allGoogle = [...googleCookies, ...accountsCookies].filter(
+      (c) => !c.expirationDate || c.expirationDate > nowSec
+    );
+    const all = [...allFlow, ...allGoogle];
+
+    const hasFlowCookie = allFlow.some((c) => isFlowSessionCookie(c));
+
+    const googleAuthCookieNames = new Set([
       'SID',
       'HSID',
       'SSID',
@@ -297,20 +353,25 @@ async function checkGoogleAuthStatus() {
       '__Secure-1PAPISID',
       '__Secure-3PAPISID'
     ]);
-    const matchedNames = new Set();
-    for (const c of all) {
-      if (authCookieNames.has(c.name) && c.value && c.value.length > 8) {
-        matchedNames.add(c.name);
+    const matchedGoogleNames = new Set();
+    for (const c of allGoogle) {
+      if (googleAuthCookieNames.has(c.name) && c.value && c.value.length > 8) {
+        matchedGoogleNames.add(c.name);
       }
     }
+
     return {
-      authenticated: matchedNames.size >= 2,
+      authenticated: Boolean(hasFlowCookie || flowDomSignedIn),
+      hasFlowSession: Boolean(hasFlowCookie || flowDomSignedIn),
+      hasGoogleCookies: matchedGoogleNames.size >= 2,
       cookieCount: all.length,
       origin: FLOW_MUSIC_ORIGIN
     };
   } catch {
     return {
-      authenticated: false,
+      authenticated: Boolean(flowDomSignedIn),
+      hasFlowSession: Boolean(flowDomSignedIn),
+      hasGoogleCookies: false,
       cookieCount: 0,
       origin: FLOW_MUSIC_ORIGIN
     };
@@ -326,8 +387,27 @@ function notifyAuthStatus() {
   });
 }
 
+function attachInAppPopupGuards(winContents, chromeUa) {
+  winContents.setUserAgent(chromeUa);
+
+  const guardNavigation = (event, url) => {
+    if (!isAllowedInAppNavigation(url)) {
+      event.preventDefault();
+      if (isSafeExternalUrl(url)) {
+        shell.openExternal(url);
+      }
+    }
+  };
+
+  winContents.on('will-navigate', guardNavigation);
+  winContents.on('will-redirect', guardNavigation);
+}
+
 function openGoogleAuthWindow(targetUrl) {
   if (authWindow && !authWindow.isDestroyed()) {
+    if (targetUrl && isAllowedInAppNavigation(targetUrl)) {
+      authWindow.loadURL(targetUrl);
+    }
     authWindow.focus();
     return;
   }
@@ -336,11 +416,11 @@ function openGoogleAuthWindow(targetUrl) {
   const startUrl =
     targetUrl && isAllowedInAppNavigation(targetUrl)
       ? targetUrl
-      : `https://accounts.google.com/ServiceLogin?continue=${encodeURIComponent(FLOW_MUSIC_ROUTES.home)}`;
+      : FLOW_MUSIC_ROUTES.login;
 
   authWindow = new BrowserWindow({
-    width: 540,
-    height: 700,
+    width: 560,
+    height: 720,
     minWidth: 420,
     minHeight: 540,
     title: 'Sign in — Google Flow Music',
@@ -356,24 +436,15 @@ function openGoogleAuthWindow(targetUrl) {
     }
   });
 
-  authWindow.webContents.setUserAgent(chromeUa);
-
-  authWindow.webContents.on('will-navigate', (event, url) => {
-    if (!isAllowedInAppNavigation(url)) {
-      event.preventDefault();
-      if (isSafeExternalUrl(url)) {
-        shell.openExternal(url);
-      }
-    }
-  });
+  attachInAppPopupGuards(authWindow.webContents, chromeUa);
 
   authWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isAllowedInAppNavigation(url)) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          width: 500,
-          height: 660,
+          width: 520,
+          height: 680,
           autoHideMenuBar: true,
           webPreferences: {
             partition: FLOW_PARTITION,
@@ -390,12 +461,33 @@ function openGoogleAuthWindow(targetUrl) {
     return { action: 'deny' };
   });
 
-  const handleNav = async (url) => {
+  authWindow.webContents.on('did-create-window', (childWindow) => {
+    attachInAppPopupGuards(childWindow.webContents, chromeUa);
+  });
+
+  let authCompleted = false;
+  let pollTimer = null;
+
+  const checkAuthCompletion = async (navUrl) => {
+    if (authCompleted || !authWindow || authWindow.isDestroyed()) return;
+    const url = navUrl || authWindow.webContents.getURL();
+    const hasLocalSession = await inspectWebContentsFlowSession(authWindow.webContents);
+    if (hasLocalSession) {
+      flowDomSignedIn = true;
+    }
+
     const status = await checkGoogleAuthStatus();
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('flow:auth-changed', status);
     }
-    if (status.authenticated && isFlowMusicUrl(url)) {
+
+    // Only finish once OAuth /auth callback has completed and navigated onto the Flow Music app itself
+    if (status.authenticated && isFlowMusicUrl(url) && !isFlowAuthIntermediateUrl(url)) {
+      authCompleted = true;
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('flow:auth-completed', { url, ...status });
       }
@@ -403,13 +495,23 @@ function openGoogleAuthWindow(targetUrl) {
         if (authWindow && !authWindow.isDestroyed()) {
           authWindow.close();
         }
-      }, 650);
+      }, 500);
     }
   };
 
-  authWindow.webContents.on('did-navigate', (_e, url) => handleNav(url));
-  authWindow.webContents.on('did-navigate-in-page', (_e, url) => handleNav(url));
+  authWindow.webContents.on('did-navigate', (_e, url) => checkAuthCompletion(url));
+  authWindow.webContents.on('did-navigate-in-page', (_e, url) => checkAuthCompletion(url));
+  authWindow.webContents.on('did-finish-load', () => checkAuthCompletion());
+
+  pollTimer = setInterval(() => {
+    checkAuthCompletion();
+  }, 1000);
+
   authWindow.on('closed', () => {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
     authWindow = null;
     notifyAuthStatus();
   });
@@ -479,24 +581,27 @@ function createMainWindow() {
   });
 
   mainWindow.webContents.on('did-attach-webview', (_event, webviewContents) => {
-    webviewContents.setUserAgent(chromeUa);
-
-    webviewContents.on('will-navigate', (event, url) => {
-      if (!isAllowedInAppNavigation(url)) {
-        event.preventDefault();
-        if (isSafeExternalUrl(url)) {
-          shell.openExternal(url);
-        }
-      }
-    });
+    attachInAppPopupGuards(webviewContents, chromeUa);
 
     webviewContents.setWindowOpenHandler(({ url }) => {
       if (isAllowedInAppNavigation(url)) {
         if (isGoogleAuthUrl(url)) {
-          openGoogleAuthWindow(url);
-        } else {
-          webviewContents.loadURL(url);
+          return {
+            action: 'allow',
+            overrideBrowserWindowOptions: {
+              width: 540,
+              height: 700,
+              autoHideMenuBar: true,
+              webPreferences: {
+                partition: FLOW_PARTITION,
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            }
+          };
         }
+        webviewContents.loadURL(url);
         return { action: 'deny' };
       }
       if (isSafeExternalUrl(url)) {
@@ -505,7 +610,20 @@ function createMainWindow() {
       return { action: 'deny' };
     });
 
-    webviewContents.on('did-navigate', () => notifyAuthStatus());
+    webviewContents.on('did-create-window', (childWindow) => {
+      attachInAppPopupGuards(childWindow.webContents, chromeUa);
+    });
+
+    const syncWebviewAuth = async () => {
+      const hasLocal = await inspectWebContentsFlowSession(webviewContents);
+      if (hasLocal) {
+        flowDomSignedIn = true;
+      }
+      notifyAuthStatus();
+    };
+
+    webviewContents.on('did-navigate', syncWebviewAuth);
+    webviewContents.on('did-navigate-in-page', syncWebviewAuth);
   });
 
   mainWindow.on('resize', () => {
@@ -607,12 +725,18 @@ function registerIpcHandlers() {
 
   ipcMain.handle('flow:get-auth-status', () => checkGoogleAuthStatus());
 
+  ipcMain.handle('flow:report-dom-auth', (_event, signedIn) => {
+    flowDomSignedIn = Boolean(signedIn);
+    return checkGoogleAuthStatus();
+  });
+
   ipcMain.handle('flow:open-auth', (_event, url) => {
     openGoogleAuthWindow(url);
     return true;
   });
 
   ipcMain.handle('flow:sign-out', async () => {
+    flowDomSignedIn = false;
     if (authWindow && !authWindow.isDestroyed()) {
       authWindow.close();
     }

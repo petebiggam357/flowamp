@@ -24,7 +24,7 @@
       genres: ['R&B', 'Neo-Soul', 'Warm Keys'],
       verified: true,
       bio: 'Grammy-winning record producer & songwriter featured in Google Flow Music Sessions, blending lush Rhodes chords with crisp pocket drums.',
-      flowUrl: 'https://flowmusic.google/search?q=Khris%20Riddick-Tynes',
+      flowUrl: 'https://www.flowmusic.app/search?q=Khris%20Riddick-Tynes',
       accent: '#ff8c42'
     },
     {
@@ -35,7 +35,7 @@
       genres: ['Pop', 'Electronic', 'Melodic House'],
       verified: true,
       bio: 'Multi-platinum songwriter and producer collaborating in Google Flow Music Sessions with shimmering vocal chops and kinetic synth grooves.',
-      flowUrl: 'https://flowmusic.google/search?q=Tushar%20Apte',
+      flowUrl: 'https://www.flowmusic.app/search?q=Tushar%20Apte',
       accent: '#4285f4'
     },
     {
@@ -46,7 +46,7 @@
       genres: ['House', 'Club', 'Bass'],
       verified: true,
       bio: 'Electronic producer featured in Flow Music Sessions crafting sunlit house anthems, rolling sub-basslines, and late-night club percussion.',
-      flowUrl: 'https://flowmusic.google/search?q=Goshfather',
+      flowUrl: 'https://www.flowmusic.app/search?q=Goshfather',
       accent: '#00f5ff'
     },
     {
@@ -57,7 +57,7 @@
       genres: ['Synthwave', 'Indie', 'Ambient'],
       verified: true,
       bio: 'Genre-bending producer featured in Google Flow Music Sessions exploring analog synth textures, nostalgic tape warmth, and cinematic Spaces.',
-      flowUrl: 'https://flowmusic.google/search?q=Max%20Vehuni',
+      flowUrl: 'https://www.flowmusic.app/search?q=Max%20Vehuni',
       accent: '#a142f4'
     },
     {
@@ -68,7 +68,7 @@
       genres: ['Lo-Fi', 'Ambient', 'Chillhop'],
       verified: true,
       bio: 'Experimental Google Labs sound designers showcasing custom interactive Spaces, generative ambient beds, and warm midnight beat tapes.',
-      flowUrl: 'https://flowmusic.google/explore',
+      flowUrl: 'https://www.flowmusic.app/explore',
       accent: '#34a853'
     },
     {
@@ -79,7 +79,7 @@
       genres: ['Cyberpunk', 'Retrowave', 'Synthpop'],
       verified: false,
       bio: 'Independent Google Flow Music creator pairing driving 80s arpeggiators with modern sub-bass and crisp gated snares.',
-      flowUrl: 'https://flowmusic.google/search?q=synthwave',
+      flowUrl: 'https://www.flowmusic.app/search?q=synthwave',
       accent: '#ff00aa'
     },
     {
@@ -90,7 +90,7 @@
       genres: ['Jazzhop', 'Downtempo', 'Rhodes'],
       verified: false,
       bio: 'Late-night dusty Rhodes, vinyl warmth, and mellow upright bass grooves sculpted conversationally with Gemini Producer.',
-      flowUrl: 'https://flowmusic.google/search?q=lofi%20rhodes',
+      flowUrl: 'https://www.flowmusic.app/search?q=lofi%20rhodes',
       accent: '#fbbf24'
     },
     {
@@ -101,7 +101,7 @@
       genres: ['Drum & Bass', 'Liquid', 'Electronic'],
       verified: false,
       bio: 'High-energy liquid drum & bass and glistening breakbeats engineered for deep focus and late-night coding sessions.',
-      flowUrl: 'https://flowmusic.google/search?q=liquid%20dnb',
+      flowUrl: 'https://www.flowmusic.app/search?q=liquid%20dnb',
       accent: '#38d9ff'
     }
   ]);
@@ -120,7 +120,7 @@
       duration: 194,
       tags: ['rhodes', 'neo-soul', 'sessions', 'chill', 'warm'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=Khris%20Riddick-Tynes',
+      flowUrl: 'https://www.flowmusic.app/search?q=Khris%20Riddick-Tynes',
       synth: {
         tempo: 92,
         rootMidi: 53,
@@ -150,7 +150,7 @@
       duration: 218,
       tags: ['house', 'sunlit', 'club', 'upbeat', 'sessions'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=sunlit%20house',
+      flowUrl: 'https://www.flowmusic.app/search?q=sunlit%20house',
       synth: {
         tempo: 122,
         rootMidi: 57,
@@ -180,7 +180,7 @@
       duration: 186,
       tags: ['pop', 'electronic', 'melodic', 'sessions', 'bright'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=Tushar%20Apte',
+      flowUrl: 'https://www.flowmusic.app/search?q=Tushar%20Apte',
       synth: {
         tempo: 112,
         rootMidi: 60,
@@ -210,7 +210,7 @@
       duration: 232,
       tags: ['synthwave', 'analog', 'retro', 'sessions', 'cassette'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=Max%20Vehuni',
+      flowUrl: 'https://www.flowmusic.app/search?q=Max%20Vehuni',
       synth: {
         tempo: 106,
         rootMidi: 50,
@@ -240,7 +240,7 @@
       duration: 168,
       tags: ['lofi', 'study', 'ambient', 'rain', 'focus'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/explore',
+      flowUrl: 'https://www.flowmusic.app/explore',
       synth: {
         tempo: 82,
         rootMidi: 55,
@@ -270,7 +270,7 @@
       duration: 205,
       tags: ['cyberpunk', 'retrowave', 'neon', 'driving', 'arcade'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=cyberpunk%20synthwave',
+      flowUrl: 'https://www.flowmusic.app/search?q=cyberpunk%20synthwave',
       synth: {
         tempo: 128,
         rootMidi: 52,
@@ -300,7 +300,7 @@
       duration: 175,
       tags: ['jazzhop', 'rhodes', 'chill', 'downtempo', 'vinyl'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=jazzhop%20rhodes',
+      flowUrl: 'https://www.flowmusic.app/search?q=jazzhop%20rhodes',
       synth: {
         tempo: 86,
         rootMidi: 58,
@@ -330,7 +330,7 @@
       duration: 244,
       tags: ['dnb', 'liquid', 'focus', 'coding', 'energetic'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=liquid%20dnb',
+      flowUrl: 'https://www.flowmusic.app/search?q=liquid%20dnb',
       synth: {
         tempo: 168,
         rootMidi: 54,
@@ -360,7 +360,7 @@
       duration: 210,
       tags: ['deep house', 'sunset', 'groove', 'bass', 'sessions'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/search?q=Goshfather',
+      flowUrl: 'https://www.flowmusic.app/search?q=Goshfather',
       synth: {
         tempo: 120,
         rootMidi: 56,
@@ -390,7 +390,7 @@
       duration: 201,
       tags: ['ambient', 'lyria', 'gemini', 'spaces', 'dreamy'],
       sourceType: 'synth-preview',
-      flowUrl: 'https://flowmusic.google/explore',
+      flowUrl: 'https://www.flowmusic.app/explore',
       synth: {
         tempo: 98,
         rootMidi: 62,
