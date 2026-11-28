@@ -1,0 +1,136 @@
+name: Build & Release Desktop Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish artifacts to'
+        required: false
+        default: 'v0.0.1-alpha'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Run Automated Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate icons & run tests
+        run: |
+          npm run generate:icon
+          npm test
+
+  build:
+    name: Build ${{ matrix.label }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: Linux (AppImage & .deb)
+            cmd: npm run dist:linux
+            artifact: flowamp-linux
+            paths: |
+              dist/*.AppImage
+              dist/*.deb
+          - os: windows-latest
+            label: Windows (.exe Setup & Portable)
+            cmd: npm run dist:win
+            artifact: flowamp-windows
+            paths: |
+              dist/*.exe
+          - os: macos-latest
+            label: macOS (.dmg Apple Silicon & Intel)
+            cmd: npm run dist:mac
+            artifact: flowamp-macos
+            paths: |
+              dist/*.dmg
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build native installers (${{ matrix.label }})
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: ${{ matrix.cmd }}
+
+      - name: List generated artifacts
+        shell: bash
+        run: ls -lh dist/
+
+      - name: Upload platform artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release Assets
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify downloaded release binaries
+        run: |
+          ls -lh release-assets/
+          test -n "$(find release-assets -name '*.AppImage' -print -quit)"
+          test -n "$(find release-assets -name '*.exe' -print -quit)"
+          test -n "$(find release-assets -name '*.dmg' -print -quit)"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v0.0.1-alpha' }}"
+          NOTES=$(cat <<'EOF'
+          ## FlowAmp `v0.0.1-alpha` — Cross-Platform Pre-Release
+
+          A Winamp-inspired desktop music player for **Google Flow Music** with **10 built-in retro-to-modern skins**, a real **10-band Web Audio graphic equalizer**, a **4-mode 60fps audio visualizer**, live public Google Flow Music streaming, and local audio / `.m3u8` playlist support.
+
+          ### Included Installers
+          - **Linux**: `.AppImage` (universal portable executable) & `.deb` (Ubuntu / Pop!_OS / Debian)
+          - **Windows**: `-setup.exe` (NSIS installer) & `-portable.exe` (zero-install standalone executable)
+          - **macOS**: `-arm64.dmg` (Apple Silicon M1–M4) & `-x64.dmg` (Intel Mac)
+
+          > **Pre-Release Note**: These `0.0.1-alpha` builds are currently unsigned. On macOS, run `xattr -cr /Applications/FlowAmp.app` if Gatekeeper warns about an unidentified developer; on Windows, click **More info → Run anyway** in SmartScreen; on Linux, run `chmod +x FlowAmp-*.AppImage` before launching.
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "FlowAmp $TAG" --notes "$NOTES" --prerelease
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "FlowAmp $TAG" --notes "$NOTES" --prerelease
+          fi

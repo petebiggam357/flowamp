@@ -2,14 +2,16 @@
 'use strict';
 
 /**
- * Generates a crisp 256x256 RGBA PNG icon (assets/icon.png) using only Node.js built-ins.
+ * Generates crisp icons for Linux/macOS/Windows packaging using only Node.js built-ins:
+ *   - assets/icon.png (512x512 RGBA PNG — required by electron-builder for AppImage & macOS .icns/.dmg)
+ *   - assets/icon.ico (256x256 PNG-embedded ICO — native Windows .exe installer & app icon)
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const SIZE = 256;
-const OUT_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
+const PNG_OUT_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
+const ICO_OUT_PATH = path.join(__dirname, '..', 'assets', 'icon.ico');
 
 function crc32(buf) {
   let c = 0xffffffff;
@@ -51,8 +53,9 @@ function roundedRectSdf(x, y, cx, cy, hw, hh, r) {
   return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
 }
 
-function generatePngBuffer() {
-  const raw = Buffer.alloc((SIZE * 4 + 1) * SIZE);
+function generatePngBuffer(size) {
+  const scale = size / 256;
+  const raw = Buffer.alloc((size * 4 + 1) * size);
   const boltPoly = [
     [144, 34],
     [84, 136],
@@ -69,12 +72,14 @@ function generatePngBuffer() {
     { x0: 202, x1: 220, y0: 144, y1: 206 }
   ];
 
-  for (let y = 0; y < SIZE; y++) {
-    const rowStart = y * (SIZE * 4 + 1);
+  for (let py = 0; py < size; py++) {
+    const rowStart = py * (size * 4 + 1);
     raw[rowStart] = 0; // filter type 0
+    const y = py / scale;
 
-    for (let x = 0; x < SIZE; x++) {
-      const idx = rowStart + 1 + x * 4;
+    for (let px = 0; px < size; px++) {
+      const idx = rowStart + 1 + px * 4;
+      const x = px / scale;
       const sdf = roundedRectSdf(x, y, 128, 128, 116, 116, 44);
       if (sdf > 1) {
         raw[idx] = 0;
@@ -84,8 +89,8 @@ function generatePngBuffer() {
         continue;
       }
 
-      const tx = x / SIZE;
-      const ty = y / SIZE;
+      const tx = x / 256;
+      const ty = y / 256;
       // Cosmic aurora background gradient
       let r = Math.round(11 + tx * 24 + ty * 12);
       let g = Math.round(16 + (1 - tx) * 18 + ty * 26);
@@ -126,8 +131,8 @@ function generatePngBuffer() {
 
   const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(SIZE, 0);
-  ihdr.writeUInt32BE(SIZE, 4);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; // bit depth
   ihdr[9] = 6; // RGBA
   ihdr[10] = 0;
@@ -143,7 +148,32 @@ function generatePngBuffer() {
   ]);
 }
 
-fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
-const png = generatePngBuffer();
-fs.writeFileSync(OUT_PATH, png);
-console.log(`Generated ${OUT_PATH} (${png.length} bytes)`);
+function wrapPngAsIco(png256Buffer) {
+  // ICONDIR (6 bytes) + 1 ICONDIRENTRY (16 bytes) + PNG payload
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type = ICO
+  header.writeUInt16LE(1, 4); // count = 1
+
+  const entry = Buffer.alloc(16);
+  entry[0] = 0; // width 256 (0 means 256 in ICO spec)
+  entry[1] = 0; // height 256
+  entry[2] = 0; // color palette
+  entry[3] = 0; // reserved
+  entry.writeUInt16LE(1, 4); // color planes
+  entry.writeUInt16LE(32, 6); // bits per pixel
+  entry.writeUInt32LE(png256Buffer.length, 8); // image size
+  entry.writeUInt32LE(22, 12); // image offset (6 + 16)
+
+  return Buffer.concat([header, entry, png256Buffer]);
+}
+
+fs.mkdirSync(path.dirname(PNG_OUT_PATH), { recursive: true });
+const png512 = generatePngBuffer(512);
+const png256 = generatePngBuffer(256);
+const ico = wrapPngAsIco(png256);
+
+fs.writeFileSync(PNG_OUT_PATH, png512);
+fs.writeFileSync(ICO_OUT_PATH, ico);
+console.log(`Generated ${PNG_OUT_PATH} (512x512, ${png512.length} bytes)`);
+console.log(`Generated ${ICO_OUT_PATH} (256x256 ICO, ${ico.length} bytes)`);

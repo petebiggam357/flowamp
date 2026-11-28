@@ -71,12 +71,27 @@ test('all script and stylesheet references in index.html exist on disk', () => {
   }
 });
 
-test('generated icon.png has valid PNG signature when built', () => {
+test('generated icon.png (512x512) and icon.ico have valid headers when built', () => {
   const iconPath = path.join(ROOT, 'assets', 'icon.png');
   assert.ok(fs.existsSync(iconPath), 'Expected assets/icon.png to exist');
   const buf = fs.readFileSync(iconPath);
   assert.deepEqual(Array.from(buf.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
-  assert.ok(buf.length > 1000);
+  assert.equal(buf.readUInt32BE(16), 512, 'Expected 512px PNG width for AppImage/macOS');
+  assert.equal(buf.readUInt32BE(20), 512, 'Expected 512px PNG height for AppImage/macOS');
+  assert.ok(buf.length > 2000);
+
+  const icoPath = path.join(ROOT, 'assets', 'icon.ico');
+  assert.ok(fs.existsSync(icoPath), 'Expected assets/icon.ico to exist for Windows .exe');
+  const ico = fs.readFileSync(icoPath);
+  assert.deepEqual(Array.from(ico.subarray(0, 4)), [0, 0, 1, 0], 'Expected valid ICO header');
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const linuxTargets = (pkg.build?.linux?.target || []).map((t) => (typeof t === 'string' ? t : t.target));
+  const winTargets = (pkg.build?.win?.target || []).map((t) => (typeof t === 'string' ? t : t.target));
+  const macTargets = (pkg.build?.mac?.target || []).map((t) => (typeof t === 'string' ? t : t.target));
+  assert.ok(linuxTargets.includes('AppImage'), 'Expected Linux AppImage target');
+  assert.ok(winTargets.includes('nsis') && winTargets.includes('portable'), 'Expected Windows .exe targets');
+  assert.ok(macTargets.includes('dmg'), 'Expected macOS .dmg target');
 });
 
 test('packaged portable ELF executable embeds FlowAmp app without default_app.asar', () => {
