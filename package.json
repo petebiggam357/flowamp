@@ -4,7 +4,7 @@
   "version": "0.0.1-alpha",
   "description": "Winamp-inspired desktop music player for Google Flow Music with 10 built-in retro-to-modern themes, 10-band graphic EQ, 4-mode 60fps audio visualizer, live public Flow Music streaming, and unified search.",
   "main": "src/main.js",
-  "author": "FlowAmp Contributors",
+  "author": "FlowAmp Contributors <359430747+petebiggam357@users.noreply.github.com>",
   "license": "MIT",
   "homepage": "https://github.com/petebiggam357/flowamp#readme",
   "repository": {
@@ -21,9 +21,9 @@
     "generate:icon": "node scripts/generate-icon.js",
     "build": "node scripts/generate-icon.js && node scripts/build-executable.js",
     "build:portable": "node scripts/generate-icon.js && node scripts/build-executable.js --portable-only",
-    "dist:linux": "node scripts/generate-icon.js && electron-builder --linux AppImage deb --x64",
-    "dist:win": "node scripts/generate-icon.js && electron-builder --win nsis portable --x64",
-    "dist:mac": "node scripts/generate-icon.js && electron-builder --mac dmg --arm64 --x64"
+    "dist:linux": "node scripts/generate-icon.js && electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:win": "node scripts/generate-icon.js && electron-builder --win nsis portable --x64 --publish never",
+    "dist:mac": "node scripts/generate-icon.js && electron-builder --mac dmg --arm64 --publish never && electron-builder --mac dmg --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -65,7 +65,13 @@
           "StartupWMClass": "flowamp"
         }
       },
-      "artifactName": "FlowAmp-${version}-linux-${arch}.${ext}"
+      "artifactName": "FlowAmp-${version}-linux-x64.${ext}"
+    },
+    "appImage": {
+      "artifactName": "FlowAmp-${version}-linux-x64.AppImage"
+    },
+    "deb": {
+      "artifactName": "FlowAmp-${version}-linux-x64.deb"
     },
     "win": {
       "target": [
@@ -103,7 +109,7 @@
       "notarize": false
     },
     "dmg": {
-      "title": "FlowAmp ${version}",
+      "title": "FlowAmp ${version} ${arch}",
       "artifactName": "FlowAmp-${version}-mac-${arch}.${ext}"
     }
   },
